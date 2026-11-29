@@ -11,7 +11,7 @@ segments.json = [{"block": 문단번호, "text": "문단 글"}, ...]  (여백 �
 - 다 받으면 ffmpeg로 이어 붙여 정한 표본율·비트레이트의 MP3 하나로 만들고, 문단마다 시작 시각(초)을 적는다.
 - 진행 상황은 표준 출력에 JSON 한 줄씩 낸다: {"type":"progress",...} / {"type":"done",...} / {"type":"error",...}
 """
-import argparse, asyncio, json, os, re, subprocess, sys, time
+import argparse, asyncio, hashlib, json, os, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 import edge_tts
@@ -37,6 +37,8 @@ def clean(text):
 RETRIES = 14
 
 LETTERS = re.compile(r'[\w가-힣]')
+# 문단마다 '현수에게 실제로 보낸 글'의 지문. 오디오와 함께 남겨 두면, 발음 사전을 고친 뒤 바뀐 문단만 다시 만들 수 있다(edge_patch.py).
+def spoken_hash(clean_text): return hashlib.sha1(clean_text.encode('utf-8')).hexdigest()[:12]
 def letters(s): return len(LETTERS.findall(s or ''))
 
 async def synth_one(text, voice, rate):
@@ -132,7 +134,7 @@ def main():
     try:
         asyncio.run(fetch_all(segs, args, seg_dir))
         marks, duration = assemble(segs, args, seg_dir)
-        say(type='done', mp3=args.out, marks=marks, duration=round(duration, 3), bytes=os.path.getsize(args.out), segments=len(segs))
+        say(type='done', mp3=args.out, marks=marks, duration=round(duration, 3), bytes=os.path.getsize(args.out), segments=len(segs), spoken=[[s['block'], spoken_hash(s['clean'])] for s in segs])
     except Exception as e:
         say(type='error', message=str(e)); sys.exit(1)
 

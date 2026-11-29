@@ -32,7 +32,7 @@ const root=path.resolve(__dirname,'..');
    const json=(status,body)=>route.fulfill({status,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(body)});
    if(auth!=='Bearer github_pat_good'||!keyOk)return json(401,{message:'Bad credentials'});
    if(u.pathname==='/repos/Chemistreal/yeobaek-audio')return json(200,{full_name:'Chemistreal/yeobaek-audio'});
-   const m=u.pathname.match(/^\/repos\/Chemistreal\/yeobaek-audio\/contents\/inbox\/(b-[0-9a-f]{12}(?:-hq)?)\.json$/);
+   const m=u.pathname.match(/^\/repos\/Chemistreal\/yeobaek-audio\/contents\/inbox\/(b-[0-9a-f]{12}(?:-hq|-fix)?)\.json$/);
    if(!m){
     const g=u.pathname.replace('/repos/Chemistreal/yeobaek-audio','');
     if(req.method()==='GET'&&g==='/contents/status.json')return buildStatus?route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(buildStatus)}):json(404,{});   // 서버 진행률(build-status 가지)
@@ -54,7 +54,7 @@ const root=path.resolve(__dirname,'..');
    const body=JSON.parse(req.postData());puts.push({id:m[1],sha:body.sha||null,message:body.message,data:JSON.parse(Buffer.from(body.content,'base64').toString('utf8'))});inbox.set(m[1],true);failed.delete(m[1]);   // 다시 보낸 요청 파일에는 실패 표시가 없다(남겨 두면 1분 확인이 옛 실패를 다시 읽어 흔들렸다)
    return json(201,{content:{sha:'sha-'+m[1]}});
   });
-  await page.route('https://raw.githubusercontent.com/**',route=>{const id=(route.request().url().match(/inbox\/(b-[0-9a-f]{12}(?:-hq)?)\.json/)||[])[1];return failed.has(id)?route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({error:failed.get(id)})}):route.fulfill({status:404,body:''})});
+  await page.route('https://raw.githubusercontent.com/**',route=>{const id=(route.request().url().match(/inbox\/(b-[0-9a-f]{12}(?:-hq|-fix)?)\.json/)||[])[1];return failed.has(id)?route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({error:failed.get(id)})}):route.fulfill({status:404,body:''})});
   await page.goto(origin,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>typeof state!=='undefined'&&state.db);
   // 1) 키: 틀린 키는 거절, 맞는 키는 이 기기에만 저장(설정·백업에는 없음)
@@ -296,8 +296,9 @@ const root=path.resolve(__dirname,'..');
   await check();assert.equal(await progBadge(),'음성 서버가 잠시 막아 쉬는 중 · 만든 부분은 남아 있고 2시간 안에 이어 만듦');
   assert.equal(await page.evaluate(()=>{const n=Date.UTC(2026,10,24,14,30),t=nextBuildRun(n);return new Date(t).toISOString()}),'2026-11-24T16:23:00.000Z','next scheduled run: even UTC hour, minute 23');
   buildStatus=null;await page.evaluate(id=>{delete audioRequests[id];return saveAudioRequests()},prog.bookId);
-  // 13) 설정 → '모든 책 새 발음으로 다시 만들기': 현수 오디오가 있는 책(다시 만드는 중인 것은 빼고)을 -hq로 다시 보낸다.
-  //     서버 목록에 예전 -hq가 있어도 다시 만들게 보내고, 다 되면 같은 책에 바꿔 끼운다. 읽던 문단은 그대로.
+  // 13) 설정 → '모든 책 발음 고친 곳만 바꾸기': 현수 오디오가 있는 책(다시 만드는 중인 것은 빼고)을 -fix로 보낸다(폰 오디오의 문단 시간표·받은 때 함께).
+  //     서버가 끼워 넣을 수 없다고 하면({kind:'fix', full:true}) 통째로 다시 만들기(-hq)로 바뀌고, 다 되면 같은 책에 바꿔 끼운다. 읽던 문단은 그대로.
+  //     (조각을 실제로 끼워 넣는 것은 reader-audio-fix.js)
   const rbExpect=await page.evaluate(async()=>{const recs=(await storeReq('audio','readonly',s=>s.getAll())).filter(a=>a.aiVoice==='Hyunsu');return recs.map(a=>state.books.find(x=>x.id===a.id)).filter(x=>x&&!(audioRequests[x.id]&&!audioRequests[x.id].error)).map(x=>x.id)});
   assert.ok(rbExpect.includes(bookId),'the book with Hyunsu audio is a target');
   await page.evaluate(async id=>{const x=state.books.find(y=>y.id===id);x.index=1;await dbPut(x)},bookId);   // 둘째 문단까지 읽음
@@ -308,8 +309,15 @@ const root=path.resolve(__dirname,'..');
   await page.evaluate(()=>closeLayers());
   const rbPuts=puts.slice(rbFrom);
   assert.equal(rbPuts.length,rbExpect.length,'every Hyunsu book that is not already being remade is sent');
-  assert.ok(rbPuts.every(x=>/^b-[0-9a-f]{12}-hq$/.test(x.id)),'remakes use the -hq name: '+rbPuts.map(x=>x.id));
-  assert.ok(rbPuts.some(x=>x.id===sent.id+'-hq'));
+  assert.ok(rbPuts.every(x=>/^b-[0-9a-f]{12}-fix$/.test(x.id)),'pronunciation fixes use the -fix name: '+rbPuts.map(x=>x.id));
+  const fixPut=rbPuts.find(x=>x.id===sent.id+'-fix');assert.ok(fixPut);
+  assert.equal(fixPut.data.fix,true);assert.ok(Array.isArray(fixPut.data.timeline)&&fixPut.data.timeline.every(Number.isInteger),'the phone sends its paragraph timeline');assert.ok(fixPut.data.audioAt>0,'and when it got the audio');
+  await page.evaluate(()=>checkAudioRequests());
+  assert.equal(await badge('요청 시험').textContent(),'오디오 준비됨 · 바로 듣기 · 새 발음 고치는 중','the card keeps the current audio and says it is being fixed');
+  // 서버: 끼워 넣을 수 없음 → 통째로 다시 만들기로 바뀐다(서버가 -hq 요청을 넣었다)
+  P.upsertShelf(site,{id:sent.id+'-fix',kind:'fix',full:true,reason:'시험',title:expected.title,source:'iphone',bytes:0});
+  await page.evaluate(()=>{audioPolling=false;return checkAudioRequests()});
+  assert.equal(await page.evaluate(id=>audioRequests[id].id,bookId),sent.id+'-hq','a fix the server cannot splice becomes a full remake');
   await page.evaluate(()=>checkAudioRequests());
   assert.match(await badge('요청 시험').textContent(),/^오디오 준비됨 · 바로 듣기 · 새 발음 /,'the card keeps the current audio and says it is being remade');
   // 받는 동안 어느 화면에서나 위쪽 띠에 책 이름·%·MB, 설정에는 다시 만들기 현황

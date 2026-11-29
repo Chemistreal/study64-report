@@ -177,6 +177,14 @@ jobs:
         run: node tests/audio-repo-sync.js
       - name: 오디오 서버 진행 기록
         run: node tests/audio-build-status.js
+      - name: 발음 고친 곳만 바꾸기 시험 도구(edge-tts·ffmpeg)
+        run: python3 -m pip install --quiet edge-tts imageio-ffmpeg
+      - name: 발음 고친 곳만 바꾸기(서버) — 올린 때 규칙과 비교해 바뀐 문단만 조각으로
+        timeout-minutes: 3
+        run: YEOBAEK_PYTHON=python3 node tests/audio-fix-build.js
+      - name: 발음 고친 곳만 바꾸기(폰) — 조각을 오디오에 끼워 넣고 소리·시간표 확인
+        timeout-minutes: 3
+        run: YEOBAEK_PYTHON=python3 NODE_PATH=tests/node_modules node tests/reader-audio-fix.js
       - name: 여백에서 담은 책을 현수 오디오로 요청하고, 완성되면 그 책에 알아서 붙는다
         timeout-minutes: 3
         run: NODE_PATH=tests/node_modules node tests/reader-audio-request.js
