@@ -113,7 +113,7 @@ export async function synthesizeBook(book,{speed=DEFAULTS.speed,profile=DEFAULTS
    if(done)return resolve(done);
    reject(Error(error||('음성 만들기가 중간에 멈췄습니다. '+errText.trim().split('\n').slice(-2).join(' '))))});
  });
- const r={mp3,marks:result.marks,duration:result.duration,bytes:result.bytes,profile,speed,segments:result.segments};
+ const r={mp3,marks:result.marks,duration:result.duration,bytes:result.bytes,profile,speed,segments:result.segments,...(Array.isArray(result.spoken)?{spoken:result.spoken}:{})};
  fs.writeFileSync(path.join(workDir,'result.json'),JSON.stringify({...r,key}));
  onProgress({stage:'done',done:segments.length,total:segments.length});
  return r;
@@ -127,7 +127,7 @@ export function finishedResult(book,workDir,o={}){
 
 // ── 결과물 ─────────────────────────────────────────────
 export function manifestItem(book,r,audioPath){
- return {title:book.title,type:book.type,hash:book.hash,blocks:book.blocks,aiVoice:VOICE.short,name:book.title+' · 현수.mp3',timeline:r.marks,timelineDuration:r.duration,speed:r.speed,profile:r.profile,path:audioPath};
+ return {title:book.title,type:book.type,hash:book.hash,blocks:book.blocks,aiVoice:VOICE.short,name:book.title+' · 현수.mp3',timeline:r.marks,timelineDuration:r.duration,speed:r.speed,profile:r.profile,...(r.spoken?{spoken:r.spoken}:{}),path:audioPath};
 }
 // 원문+AI 오디오 ZIP(여백 '+' 버튼으로 바로 가져오는 형식). 원문 파일도 '원문/'에 함께 넣는다.
 export async function writeBookZip(book,r,file){

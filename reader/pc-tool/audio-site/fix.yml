@@ -1,0 +1,66 @@
+# 여백 오디오 저장소의 '발음 고친 곳만 바꾸기'. PC 작업실(publish.mjs)이 이 파일을 저장소에 넣는다 — 저장소에서 직접 고치지 마세요.
+# 아이폰 리더가 inbox/<id>-fix.json 을 올리면 곧바로 돈다. 바뀐 문단만 현수 소리로 만들어 books/<id>-fix/ 에 올리고 사이트를 배포한다(몇 분).
+# 책을 통째로 만드는 site.yml(한 번에 최대 90분)과 따로 돌아서 그 뒤에서 기다리지 않는다.
+name: 발음 고친 곳만 바꾸기
+
+on:
+  push:
+    branches: [main]
+    paths: ['inbox/*-fix.json']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write   # 다 만들면 사이트 배포(pages.yml)를 부른다
+
+concurrency:
+  group: yeobaek-fix
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: 오디오 저장소 받기(기록 포함 — 예전 오디오를 올린 때를 찾는다)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+          fetch-depth: 0
+          filter: blob:none
+      - name: 고칠 요청이 있는지 보기
+        id: inbox
+        run: |
+          if [ -n "$(ls site/inbox/*-fix.json 2>/dev/null | xargs -r grep -L '"error"')" ]; then echo "has=1" >> "$GITHUB_OUTPUT"; else echo "has=0" >> "$GITHUB_OUTPUT"; fi
+      - name: 여백 작업실 엔진 받기(발음 규칙 기록 포함)
+        if: steps.inbox.outputs.has == '1'
+        uses: actions/checkout@v4
+        with:
+          repository: Chemistreal/study64-report
+          ref: main
+          path: tool
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: reader
+      - uses: actions/setup-python@v5
+        if: steps.inbox.outputs.has == '1'
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        if: steps.inbox.outputs.has == '1'
+        with:
+          node-version: '22'
+      - name: Edge 음성 도구 설치
+        if: steps.inbox.outputs.has == '1'
+        run: python -m pip install --quiet edge-tts imageio-ffmpeg
+      - name: 바뀐 문단만 만들어 올리기
+        if: steps.inbox.outputs.has == '1'
+        env:
+          YEOBAEK_PYTHON: python
+          YEOBAEK_STUDIO_DIR: ${{ runner.temp }}/yeobaek
+          GITHUB_TOKEN: ${{ github.token }}   # 다 만들면 pages.yml을 부른다
+        run: |
+          git -C site config user.name "yeobaek-audio-bot"
+          git -C site config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node tool/reader/pc-tool/inbox-build.mjs --site site --fix --jobs 6

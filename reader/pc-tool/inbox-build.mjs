@@ -10,6 +10,7 @@
 // - 음성 서버가 막아 중간에 멈추면 실패로 적지 않고 이번 실행을 끝낸다. 만든 문단은 캐시에 남고, 2시간마다 도는 실행(또는 다음 push)이 이어 만든다. 더 만들지 못하고 3번 연달아 멈추면 실패로 적는다.
 // - 저장소(1GB)에 자리가 없으면 그 책도 미리 다 만들어 캐시에 두고, 앞 책을 아이폰이 받아 가 자리가 나면 곧바로 올린다(status 의 wait:'space', ready:true).
 // - 책을 올릴 때마다 사이트 배포(pages.yml)를 곧바로 불러, 실행이 끝나기를 기다리지 않고 몇 분 안에 폰에 보이게 한다.
+// - --fix: '발음 고친 곳만 바꾸기' 요청(inbox/<id>-fix.json)만 만든다(fix-build.mjs). 보통 실행은 그 요청을 건너뛴다.
 // - 한 번 실행은 YEOBAEK_BUDGET_MIN분까지만 만든다. 다 되면 멈추고(more=1) 사이트를 배포한 뒤 워크플로가 자기를 다시 불러 이어 만든다 — 5시간 제한에 걸려 실패하면 배포가 건너뛰어져 폰에 아무것도 안 보였다(2026-11-25~28).
 // - 실패하면 요청 파일에 error를 적어 둔다(리더가 보여 주고, 같은 요청을 계속 다시 시도하지 않는다. 리더에서 다시 보내면 다시 만든다).
 import fs from 'node:fs';
@@ -19,9 +20,10 @@ import {pathToFileURL} from 'node:url';
 import * as E from './engine.mjs';
 import * as P from './publish.mjs';
 import {makeStatusWriter} from './build-status.mjs';
+import {buildFix} from './fix-build.mjs';
 
 const args=process.argv.slice(2),arg=(k,d)=>{const i=args.indexOf(k);return i>=0?args[i+1]:d};
-const site=path.resolve(arg('--site','site')),jobs=Math.max(1,Math.min(16,Number(arg('--jobs',10))||10));
+const fixMode=args.includes('--fix'),site=path.resolve(arg('--site','site')),jobs=Math.max(1,Math.min(16,Number(arg('--jobs',10))||10));
 const work=path.join(process.env.RUNNER_TEMP||os.tmpdir(),'yeobaek-work');
 // 한 번 실행에 쓸 시간(분, YEOBAEK_BUDGET_MIN). 다 되면 만들던 책은 캐시에 남기고 멈춘다 — 그래야 실행이 정상으로 끝나 사이트가 배포되고(폰에 보임), 다음 실행이 곧바로 이어 만든다.
 const budgetMin=Number(process.env.YEOBAEK_BUDGET_MIN)||0,timeUp=new AbortController();
@@ -34,7 +36,7 @@ const brief=t=>({id:t.id,title:String(t.req?.title||'').slice(0,80),chars:reqCha
 function listRequests(dir){
  const inbox=path.join(dir,'inbox');if(!fs.existsSync(inbox))return [];
  const out=[];
- for(const f of fs.readdirSync(inbox)){if(!/^b-[0-9a-f]{12}(-hq)?\.json$/.test(f))continue;
+ for(const f of fs.readdirSync(inbox)){if(!/^b-[0-9a-f]{12}(-hq|-fix)?\.json$/.test(f)||/-fix\.json$/.test(f)!==fixMode)continue;   // '발음 고친 곳만 바꾸기'(-fix)는 따로 도는 fix.yml(--fix)이 만든다
   try{const r=JSON.parse(fs.readFileSync(path.join(inbox,f),'utf8'));if(r?.format==='yeobaek-audio-request'&&!r.error)out.push({file:f,id:f.slice(0,-5),req:r})}catch(e){out.push({file:f,id:f.slice(0,-5),bad:e})}}
  // 짧은 글부터 만든다 — 강의 하나(몇 분)가 100만 자 묶음(한두 시간) 뒤에서 기다리지 않게. 길이가 같으면 먼저 온 순서.
  const chars=reqChars;
@@ -54,6 +56,11 @@ export async function deployNow(why,{repo=process.env.GITHUB_REPOSITORY,token=pr
 }
 
 async function main(){
+ if(fixMode){   // 발음 고친 곳만 바꾸기: 몇 분이면 끝나므로 진행 기록(build-status)은 건드리지 않는다
+  const todo=listRequests(site);log('발음 고치기 요청',todo.length,'개');
+  for(const t of todo)await buildFix(t,{site,work,push,log,deployNow,jobs});
+  return;
+ }
  const todo=listRequests(site);
  log('요청',todo.length,'개');
  const status=makeStatusWriter({log}),deferred=[];

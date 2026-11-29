@@ -106,7 +106,7 @@ body.player-hidden .player{display:none}body.player-hidden .player-wrap{display:
 </section>
 <div id="overlay" class="overlay hidden"></div>
 <aside id="settingsDrawer" class="drawer hidden" aria-label="읽기와 음성 설정"><div class="drawer-header"><h2>나에게 맞는 읽기</h2><button class="icon-btn close-layer" aria-label="닫기"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="setting"><div class="setting-head"><span>목소리</span></div><select id="voiceSelect" aria-label="목소리 선택"></select><p class="setting-hint">AI 낭독 오디오가 있는 책은 그 오디오(현수 목소리)로 읽고, 없는 책은 여기서 고른 기기·브라우저 음성으로 읽습니다. 온라인 음성은 제공업체에 글이 전송될 수 있습니다.</p><label class="field-label" for="voiceStyle">낭독 분위기</label><select id="voiceStyle" aria-label="낭독 분위기"><option value="balanced">자연스럽게</option><option value="calm">차분하게</option><option value="clear">또박또박</option><option value="expressive">생동감 있게</option></select><button class="button light small" id="previewVoice" style="margin-top:12px">목소리 미리 듣기</button></div>
-<div class="setting" id="audioBookSetting"><div class="setting-head"><span>AI 오디오 책 (현수 목소리)</span></div><p class="setting-hint">추천 글에서 ‘AI 낭독 오디오 포함’ 책을 ‘오디오와 함께 담기’로 받으면 그 책은 AI 낭독 오디오(현수 목소리)로 읽습니다. 지금 읽는 문단부터 나오고, 소리를 따라 문단 표시가 움직이며, 화면을 잠가도 이어집니다. 오디오는 PC의 여백 작업실에서 만들어 올립니다.</p><button class="button light small" id="settingsLibraryBtn" type="button" style="margin-top:8px">추천 글 열기</button><p class="setting-hint" style="margin-top:16px"><b>내가 담은 책도 현수 오디오로</b> · 책 관리의 ‘현수 오디오 만들기’를 누르거나 아래를 켜면, 글을 GitHub(오디오 저장소)로 보내 현수 오디오를 만들고 완성되면 그 책에 알아서 붙입니다(강의 1개 약 5분, 이 다 되면 카드의 '받기'나 서재의 '모두 받기'를 눌러 받습니다. 받는 동안 화면 위쪽에 %가 보이고, 큰 책은 수백 MB라 와이파이에서 화면을 켜 두는 것이 좋습니다). 이 기기에 다 받으면 서버에서는 지웁니다. <b>보낸 글은 받기 전까지 공개 저장소에 있어 누구나 볼 수 있습니다.</b></p><label class="toggle-row"><input type="checkbox" id="autoAudioToggle"> 새로 담는 책은 현수 오디오로 자동으로 만들기</label><p class="setting-hint" style="margin-top:12px"><b>새 발음으로 다시 만들기</b> · 발음 사전(겹받침 연음·‘의’·ㄴ 첨가 등)을 고친 뒤 누르면, 현수 오디오가 있는 책을 모두 서버에서 다시 만들어 다 된 책부터 바꿔 끼웁니다. 그동안 지금 오디오로 계속 듣고, 읽던 자리는 그대로입니다.</p><button class="button light small" id="rebuildAllAudioBtn" type="button">모든 책 새 발음으로 다시 만들기</button><p class="rebuild-status" id="rebuildAllStatus"></p><label class="field-label" for="githubKeyInput">GitHub 키</label><input class="paste-input" id="githubKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"><div class="modal-actions" style="justify-content:flex-start;margin-top:8px"><button class="button small" id="githubKeySave" type="button">키 저장</button><button class="button ghost small" id="githubKeyClear" type="button" hidden>키 지우기</button></div><p class="setting-hint" id="githubKeyStatus" role="status"></p><details class="key-help"><summary>GitHub 키 만드는 법 (처음 한 번)</summary><ol><li>github.com에 Chemistreal 계정으로 로그인 → 오른쪽 위 사진 → <b>Settings</b> → 맨 아래 <b>Developer settings</b></li><li><b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b></li><li>이름(예: 여백 아이폰) · 기간(예: 1년) · <b>Repository access</b>: Only select repositories → <b>yeobaek-audio</b></li><li><b>Permissions</b> → Repository permissions → <b>Contents: Read and write</b> (다른 권한은 그대로)</li><li><b>Generate token</b> → 나온 키(github_pat_…)를 복사해 위 칸에 붙여 넣고 ‘키 저장’</li></ol>키는 이 기기에만 저장되고 서재 백업에는 들어가지 않습니다. 이 키로는 오디오 저장소의 파일만 올릴 수 있습니다.</details></div><div class="setting"><div class="setting-head"><span>오디오 파일 직접 연결</span></div>
+<div class="setting" id="audioBookSetting"><div class="setting-head"><span>AI 오디오 책 (현수 목소리)</span></div><p class="setting-hint">추천 글에서 ‘AI 낭독 오디오 포함’ 책을 ‘오디오와 함께 담기’로 받으면 그 책은 AI 낭독 오디오(현수 목소리)로 읽습니다. 지금 읽는 문단부터 나오고, 소리를 따라 문단 표시가 움직이며, 화면을 잠가도 이어집니다. 오디오는 PC의 여백 작업실에서 만들어 올립니다.</p><button class="button light small" id="settingsLibraryBtn" type="button" style="margin-top:8px">추천 글 열기</button><p class="setting-hint" style="margin-top:16px"><b>내가 담은 책도 현수 오디오로</b> · 책 관리의 ‘현수 오디오 만들기’를 누르거나 아래를 켜면, 글을 GitHub(오디오 저장소)로 보내 현수 오디오를 만들고 완성되면 그 책에 알아서 붙입니다(강의 1개 약 5분, 이 다 되면 카드의 '받기'나 서재의 '모두 받기'를 눌러 받습니다. 받는 동안 화면 위쪽에 %가 보이고, 큰 책은 수백 MB라 와이파이에서 화면을 켜 두는 것이 좋습니다). 이 기기에 다 받으면 서버에서는 지웁니다. <b>보낸 글은 받기 전까지 공개 저장소에 있어 누구나 볼 수 있습니다.</b></p><label class="toggle-row"><input type="checkbox" id="autoAudioToggle"> 새로 담는 책은 현수 오디오로 자동으로 만들기</label><p class="setting-hint" style="margin-top:12px"><b>새 발음으로 다시 만들기</b> · 발음 사전(겹받침 연음·‘의’·ㄴ 첨가 등)을 고친 뒤 누르면, 현수 오디오가 있는 책마다 발음이 바뀐 문단만 서버에서 새로 만들어 그 자리에 끼워 넣습니다(보통 몇 분). 그동안 지금 오디오로 계속 듣고, 읽던 자리는 그대로입니다. 끼워 넣을 수 없는 책만 통째로 다시 만듭니다.</p><button class="button light small" id="rebuildAllAudioBtn" type="button">모든 책 발음 고친 곳만 바꾸기</button><p class="rebuild-status" id="rebuildAllStatus"></p><label class="field-label" for="githubKeyInput">GitHub 키</label><input class="paste-input" id="githubKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"><div class="modal-actions" style="justify-content:flex-start;margin-top:8px"><button class="button small" id="githubKeySave" type="button">키 저장</button><button class="button ghost small" id="githubKeyClear" type="button" hidden>키 지우기</button></div><p class="setting-hint" id="githubKeyStatus" role="status"></p><details class="key-help"><summary>GitHub 키 만드는 법 (처음 한 번)</summary><ol><li>github.com에 Chemistreal 계정으로 로그인 → 오른쪽 위 사진 → <b>Settings</b> → 맨 아래 <b>Developer settings</b></li><li><b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b></li><li>이름(예: 여백 아이폰) · 기간(예: 1년) · <b>Repository access</b>: Only select repositories → <b>yeobaek-audio</b></li><li><b>Permissions</b> → Repository permissions → <b>Contents: Read and write</b> (다른 권한은 그대로)</li><li><b>Generate token</b> → 나온 키(github_pat_…)를 복사해 위 칸에 붙여 넣고 ‘키 저장’</li></ol>키는 이 기기에만 저장되고 서재 백업에는 들어가지 않습니다. 이 키로는 오디오 저장소의 파일만 올릴 수 있습니다.</details></div><div class="setting"><div class="setting-head"><span>오디오 파일 직접 연결</span></div>
 <p class="setting-hint">아이폰의 일반 음성합성(TTS)은 화면 잠금이나 앱 전환 후 중단될 수 있습니다. 백그라운드 재생이 필요하다면 MP3/M4A 음성 파일을 이 글에 연결하세요. 오디오는 이 기기에 저장되며 서재 JSON 백업에는 포함되지 않습니다.</p>
 <input id="audioFileInput" class="hidden" type="file" accept=".mp3,.m4a,.mp4,.aac,.wav,audio/*" aria-label="이 글의 오디오 파일 선택">
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="button light small" id="attachAudioBtn">오디오 파일 연결</button><button class="button ghost small" id="removeAudioBtn" disabled>연결 해제</button></div>
@@ -409,7 +409,7 @@ async function attachAiAudioItem(item,blob,hashes){
  const sameBlocks=book.blocks.length===blocks.length;
  const timeline=sameBlocks&&Array.isArray(item.timeline)?item.timeline.filter(m=>Array.isArray(m)&&Number.isInteger(m[0])&&m[0]>=0&&m[0]<book.blocks.length&&Number.isFinite(m[1])&&m[1]>=0).map(m=>[m[0],Number(m[1])]):null;
  const hadAudio=state.audioIds.has(book.id);
- await storeReq('audio','readwrite',store=>store.put({id:book.id,blob,name:String(item.name||book.title+'.mp3').slice(0,200),aiVoice:typeof item.aiVoice==='string'?item.aiVoice.slice(0,8):'F1',...(typeof item.profile==='string'?{profile:item.profile.slice(0,10)}:{}),generatedAt:Date.now(),...(timeline?.length?{timeline,timelineDuration:Number(item.timelineDuration)||0}:{})}));
+ await storeReq('audio','readwrite',store=>store.put({id:book.id,blob,name:String(item.name||book.title+'.mp3').slice(0,200),aiVoice:typeof item.aiVoice==='string'?item.aiVoice.slice(0,8):'F1',...(typeof item.profile==='string'?{profile:item.profile.slice(0,10)}:{}),generatedAt:Date.now(),...(timeline?.length?{timeline,timelineDuration:Number(item.timelineDuration)||0}:{}),...(sameBlocks&&Array.isArray(item.spoken)?{spoken:item.spoken.filter(x=>Array.isArray(x)&&Number.isInteger(x[0])&&typeof x[1]==='string').map(x=>[x[0],x[1].slice(0,16)])}:{})}));
  if(hadAudio){book.audioTime=0;try{await storeReq('audioPositions','readwrite',s=>s.delete(book.id));await dbPut(book)}catch(e){}}   // 바꿔 끼운 오디오는 초가 달라진다 → 다음에 열 때 읽던 문단 처음부터
  state.audioIds.add(book.id);
  return true
@@ -517,7 +517,7 @@ function primePlaybackFromTap(){
 
 // 서재 카드에 AI 음성 준비 상태를 붙인다(재생할 오디오가 이미 있는지, 만드는 중인지).
 async function refreshAudioIds(){if(!state.db)return;try{const keys=await storeReq('audio','readonly',store=>store.getAllKeys());const next=new Set(keys.map(String));const same=next.size===state.audioIds.size&&[...next].every(k=>state.audioIds.has(k));state.audioIds=next;if(!same)updateBookBadges()}catch(e){}}
-function bookAudioBadge(id){const r=audioRequests[id];if(state.audioIds.has(id)&&!(r?.upgrade&&!r.error&&(r.ready||Number.isFinite(r.progress))))return {cls:'ready',text:'오디오 준비됨 · 바로 듣기'+(r?.rebuild?(r.error?' · 새 발음 만들기 실패':' · 새 발음 '+(r.build?.pct!=null?r.build.pct+'%':r.build?.ready?'다 만들어 둠':r.build?.wait?'차례 기다림':'만드는 중')):'')};if(!r)return null;if(r.error)return {cls:'failed',text:'현수 오디오 실패 · 책 관리에서 다시 보내기'};if(Number.isFinite(r.progress))return {cls:'working',text:(r.rebuild?'새 발음 받는 중 ':'현수 오디오 받는 중 ')+r.progress+'%'};return r.ready&&audioWanted.has(id)?{cls:'working',text:'받기 차례 기다림'+(Number(r.bytes)?' · '+Math.max(1,Math.round(Number(r.bytes)/1048576))+'MB':''),onclick:()=>downloadRequestedAudio(id)}:r.ready?{cls:'download',text:(r.rebuild?'⬇ 새 발음 받기':'⬇ 현수 오디오 받기')+(Number(r.bytes)?' · '+Math.max(1,Math.round(Number(r.bytes)/1048576))+'MB':''),onclick:()=>downloadRequestedAudio(id)}:{cls:'working',text:buildBadgeText(r.build)}}
+function bookAudioBadge(id){const r=audioRequests[id];if(state.audioIds.has(id)&&!(r?.upgrade&&!r.error&&(r.ready||Number.isFinite(r.progress))))return {cls:'ready',text:'오디오 준비됨 · 바로 듣기'+(r?.rebuild?(r.error?' · 새 발음 만들기 실패':' · 새 발음 '+(r.fix&&!r.ready?'고치는 중':r.build?.pct!=null?r.build.pct+'%':r.build?.ready?'다 만들어 둠':r.build?.wait?'차례 기다림':'만드는 중')):'')};if(!r)return null;if(r.error)return {cls:'failed',text:'현수 오디오 실패 · 책 관리에서 다시 보내기'};if(Number.isFinite(r.progress))return {cls:'working',text:(r.rebuild?'새 발음 받는 중 ':'현수 오디오 받는 중 ')+r.progress+'%'};return r.ready&&audioWanted.has(id)?{cls:'working',text:'받기 차례 기다림'+(Number(r.bytes)?' · '+Math.max(1,Math.round(Number(r.bytes)/1048576))+'MB':''),onclick:()=>downloadRequestedAudio(id)}:r.ready?{cls:'download',text:(r.rebuild?'⬇ 새 발음 받기':'⬇ 현수 오디오 받기')+(Number(r.bytes)?' · '+Math.max(1,Math.round(Number(r.bytes)/1048576))+'MB':''),onclick:()=>downloadRequestedAudio(id)}:{cls:'working',text:buildBadgeText(r.build)}}
 // 받는 중인 오디오는 어느 화면에서나 위쪽 띠로 보인다('새 발음 받는 중 · 「통찰력」 37% · 128/345MB'). 다시 만들기 중이면 서재에서 전체 현황도.
 function rebuildProgress(){
  const reqs=Object.entries(audioRequests).filter(([,r])=>r?.rebuild);
@@ -809,6 +809,62 @@ async function downloadShelfBook(item,progress=()=>{},{signal}={}){
  }
  return count
 }
+// ── 발음 고친 곳만 바꾸기 ──
+// 서버(fix.yml)가 발음이 바뀐 문단만 현수 소리로 만든 조각(p001.mp3 …)을 받아, 이 기기 오디오의 그 문단 자리에 끼워 넣는다.
+// 책 오디오와 조각은 같은 표본율·비트레이트의 고정 비트레이트 MP3라 프레임 k는 늘 k×프레임 크기 바이트에 있다 → 바이트를 잘라 잇기만 한다(다시 인코딩하지 않음).
+// 자르는 자리는 문단 사이 쉼(0.12초) 안: 바뀐 문단 시작 30ms 앞 ~ 끝난 뒤 10ms. 끼운 조각 바로 뒤 프레임이 앞 프레임의 남는 자리(bit reservoir)를 빌려 쓰면
+// 그 자리가 조각으로 바뀌어 잡음이 나므로, 그런 프레임은 소리 정보(side info)만 비워 무음으로 둔다(쉼 안이라 들리지 않는다). 문단 시간표도 함께 옮긴다.
+// 끼워 넣을 수 없으면(오디오 형식이 다르거나 문단이 다름) 'full' → 책 전체를 다시 만들도록 보낸다.
+async function applyAudioFix(book,item,progress=()=>{},{signal}={}){
+ progress('목록 받는 중…');
+ const base=new URL(item.manifest,AUDIO_SHELF_URL),fix=await loadShelfJson(base.href);
+ if(fix?.format!=='yeobaek-audio-fix'||!Array.isArray(fix.patches))throw Error('발음 고치기 목록 형식이 올바르지 않습니다.');
+ const rec=await storeReq('audio','readonly',s=>s.get(book.id));
+ if(!rec?.blob||!Array.isArray(rec.timeline)||!rec.timeline.length)return 'full';
+ const spoken=Array.isArray(fix.spoken)?fix.spoken.filter(x=>Array.isArray(x)&&Number.isInteger(x[0])&&typeof x[1]==='string').map(x=>[x[0],x[1].slice(0,16)]):undefined;
+ if(!fix.patches.length){await storeReq('audio','readwrite',s=>s.put({...rec,...(spoken?{spoken}:{})}));return 0}
+ const R=Number(fix.rate),S=Number(fix.frame)||576,D=Number(fix.delay)||0,mpeg1=R>=32000,F=(mpeg1?144:72)*Number(fix.kbps)*1000/R,side=mpeg1?17:9;
+ if(!Number.isInteger(F)||F<=0)return 'full';
+ const NF=rec.blob.size/F;if(!Number.isInteger(NF))return 'full';
+ const head=new Uint8Array(await rec.blob.slice(0,4).arrayBuffer());
+ const tl=rec.timeline.map(m=>[m[0],Number(m[1])]),idx=new Map(tl.map((m,i)=>[m[0],i])),plan=[];
+ for(const p of fix.patches){
+  const blocks=Array.isArray(p.blocks)?p.blocks:[],first=idx.get(blocks[0]),last=idx.get(blocks[blocks.length-1]);
+  if(!/^[\w\-.]+\.mp3$/.test(String(p.file))||first==null||last==null||last-first+1!==blocks.length||blocks.some((b,j)=>tl[first+j][0]!==b))return 'full';
+  const A=first===0?0:Math.floor(((tl[first][1]-Number(fix.cutBefore||0))*R+D)/S),B=last+1<tl.length?Math.ceil(((tl[last+1][1]-Number(fix.gap||0)+Number(fix.cutAfter||0))*R+D)/S):NF;
+  if(A<0||B>NF||B<=A)return 'full';
+  plan.push({p,first,last,A,B});
+ }
+ plan.sort((x,y)=>x.A-y.A);
+ const same=(a,b)=>a[0]===0xff&&b[0]===0xff&&a[1]===b[1]&&(a[2]&0xfc)===(b[2]&0xfc)&&(a[3]&0xc0)===(b[3]&0xc0)&&(a[3]&0xc0)===0xc0;   // 같은 판·층·비트레이트·표본율, 모노
+ for(let k=0;k<plan.length;k++){
+  progress('받는 중 '+Math.round(k/plan.length*100)+'%');
+  const r=await fetch(new URL(plan[k].p.file,base).href+'?t='+Date.now(),{signal,cache:'no-store'});if(!r.ok)throw Error('고친 소리를 받지 못했습니다 ('+r.status+').');
+  const bytes=new Uint8Array(await r.arrayBuffer());
+  if(!bytes.length||bytes.length%F||!same(head,bytes))return 'full';
+  plan[k].bytes=bytes;plan[k].P=bytes.length/F;
+ }
+ progress('끼워 넣는 중…');
+ const pieces=[],newTl=tl.map(m=>[m[0],m[1]]),moved=new Set();let cursor=0,shift=0;
+ for(const x of plan){
+  if(x.A<cursor)return 'full';
+  pieces.push(rec.blob.slice(cursor*F,x.A*F),x.bytes);
+  let zero=0;const look=Math.min(NF-x.B,16);
+  if(look>0){
+   const buf=new Uint8Array(await rec.blob.slice(x.B*F,(x.B+look)*F).arrayBuffer());let avail=0;
+   for(let m=0;m<look;m++){const o=m*F,hl=4+((buf[o+1]&1)?0:2),si=o+hl,mdb=mpeg1?(buf[si]<<1|buf[si+1]>>7):buf[si];if(mdb<=avail)break;buf.fill(0,si,si+side);zero++;avail+=F-hl-side}
+   if(zero)pieces.push(buf.slice(0,zero*F));
+  }
+  const at=(x.A+shift)*S/R;for(const [b,off] of x.p.marks||[]){const i=idx.get(b);if(i!=null&&i>=x.first&&i<=x.last){newTl[i][1]=Math.round((at+Number(off))*1000)/1000;moved.add(i)}}
+  shift+=x.P-(x.B-x.A);x.shiftAfter=shift;cursor=x.B+zero;
+ }
+ pieces.push(rec.blob.slice(cursor*F));
+ for(let i=0,k=0,cur=0;i<tl.length;i++){while(k<plan.length&&plan[k].last<i){cur=plan[k].shiftAfter;k++}if(!moved.has(i))newTl[i][1]=Math.round((tl[i][1]+cur*S/R)*1000)/1000}
+ const blob=new Blob(pieces,{type:'audio/mpeg'});
+ await storeReq('audio','readwrite',s=>s.put({...rec,blob,timeline:newTl,timelineDuration:Math.round(((Number(rec.timelineDuration)||0)+shift*S/R)*1000)/1000,...(spoken?{spoken}:{}),generatedAt:Date.now()}));
+ book.audioTime=0;try{await storeReq('audioPositions','readwrite',s=>s.delete(book.id));await dbPut(book)}catch(e){}   // 바꿔 끼운 오디오는 초가 조금 달라진다 → 다음에 열 때 읽던 문단 처음부터
+ return Number(fix.changed)||plan.reduce((n,x)=>n+x.p.blocks.length,0)
+}
 // ── 현수 오디오 자동 만들기 ──
 // 담은 책의 글(문단 그대로)을 오디오 저장소 inbox/ 에 보내면, 저장소의 GitHub Actions가 현수 오디오를 만들어 목록에 올린다.
 // 이 화면이 열려 있으면 1분마다 목록을 보고, 같은 본문(해시)의 책이 생기면 받아서 그 책에 붙인다. 실패하면 이유를 카드에 보여 준다.
@@ -872,11 +928,11 @@ async function splitBookForAudio(book,groups){
  if(wasOpen&&here)openBook(here.id);
  return parts
 }
-async function requestHyunsuAudio(book,{quiet=false,upgrade=false,force=false}={}){
+async function requestHyunsuAudio(book,{quiet=false,upgrade=false,force=false,fix=false}={}){
  if(!book)return false;
- if(state.audioIds.has(book.id)&&!upgrade){if(!quiet)toast('이미 오디오가 있는 책입니다.');return false}
+ if(state.audioIds.has(book.id)&&!upgrade&&!fix){if(!quiet)toast('이미 오디오가 있는 책입니다.');return false}
  if(!githubKey){if(!quiet){toast('먼저 설정의 ‘AI 오디오 책’에 GitHub 키를 넣어 주세요.',7000);openLayer('#settingsDrawer');setTimeout(()=>$('#audioBookSetting')?.scrollIntoView({block:'start'}),300)}return false}
- if(!upgrade&&bookCharacters(book)>audioBookMaxChars()){
+ if(!upgrade&&!fix&&bookCharacters(book)>audioBookMaxChars()){
   const chars=bookCharacters(book),groups=splitBlocksForAudio(book.blocks);
   if(!groups){if(!quiet)toast('글이 너무 길어 나눌 수 없습니다('+chars.toLocaleString()+'자).',8000);return false}
   const n=groups.length;
@@ -885,18 +941,19 @@ async function requestHyunsuAudio(book,{quiet=false,upgrade=false,force=false}={
   toast('「'+book.title.slice(0,40)+'」을 '+n+'권으로 나눠 현수 오디오를 만들도록 보냈습니다'+(ok<n?' (실패 '+(n-ok)+'권)':'')+'. 한 권씩 차례로 만들어져 완성되는 대로 붙습니다.',9000);
   return ok>0
  }
- const id=(await shelfIdFor(book))+(upgrade?'-hq':''),url='https://api.github.com/repos/'+AUDIO_REPO+'/contents/inbox/'+id+'.json',headers={Authorization:'Bearer '+githubKey,Accept:'application/vnd.github+json'};
+ const id=(await shelfIdFor(book))+(fix?'-fix':upgrade?'-hq':''),url='https://api.github.com/repos/'+AUDIO_REPO+'/contents/inbox/'+id+'.json',headers={Authorization:'Bearer '+githubKey,Accept:'application/vnd.github+json'};
  try{
   // 이미 만들어져 있으면 보내지 않고 바로 받는다
-  let done=null;if(!force)try{done=(await loadShelfJson(AUDIO_SHELF_URL))?.items?.find(x=>x.id===id)}catch(e){}
+  let done=null;if(!force&&!fix)try{done=(await loadShelfJson(AUDIO_SHELF_URL))?.items?.find(x=>x.id===id)}catch(e){}
   if(!done){
    const body={format:'yeobaek-audio-request',version:1,id,title:book.title,type:book.type||'md',blocks:book.blocks.map(b=>({kind:b.kind||'paragraph',text:b.text,...(b.level?{level:b.level}:{})})),requested:Date.now(),speed:1.5,profile:'high'};
+   if(fix){const rec=await storeReq('audio','readonly',st=>st.get(book.id)).catch(()=>null);Object.assign(body,{fix:true,audioAt:Number(rec?.generatedAt)||0,...(Array.isArray(rec?.timeline)?{timeline:rec.timeline.map(m=>m[0])}:{}),...(Array.isArray(rec?.spoken)&&rec.spoken.length?{spoken:rec.spoken}:{})})}   // 발음 고친 곳만: 폰 오디오의 문단 지문·시간표·받은 때로 서버가 바뀐 문단을 찾는다
    let sha;const old=await fetch(url+'?t='+Date.now(),{headers,cache:'no-store'});if(old.ok)sha=(await old.json()).sha;else if(old.status===401)throw Error('GitHub 키가 올바르지 않거나 만료되었습니다. 설정에서 다시 넣어 주세요.');
    const r=await fetch(url,{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({message:'현수 오디오 요청: '+book.title.slice(0,80),content:utf8Base64(JSON.stringify(body)),...(sha?{sha}:{})})});
    if(r.status===401||r.status===403||r.status===404)throw Error('GitHub 키에 오디오 저장소에 글을 올릴 권한이 없습니다(Contents: Read and write 필요).');
    if(!r.ok)throw Error('현수 오디오 요청을 보내지 못했습니다 ('+r.status+').');
   }
-  audioRequests[book.id]={id,title:book.title,requested:Date.now(),...(upgrade?{upgrade:true}:{}),...(force?{rebuild:true}:{})};await saveAudioRequests();updateBookBadges();
+  audioRequests[book.id]={id,title:book.title,requested:Date.now(),...(upgrade||fix?{upgrade:true}:{}),...(force||fix?{rebuild:true}:{}),...(fix?{fix:true}:{})};await saveAudioRequests();updateBookBadges();
   if(done)checkAudioRequests();
   else if(!quiet){const mins=Math.max(4,Math.round(bookCharacters(book)/8000)+3);toast('「'+book.title.slice(0,60)+'」 현수 오디오를 만들도록 보냈습니다. 약 '+mins+'분 뒤, 이 화면이 열려 있으면 알아서 붙습니다.',8000)}
   scheduleAudioPoll();return true
@@ -939,8 +996,8 @@ async function autoUpgradeHyunsuAudio(){
  try{let sent=0;for(const x of await hyunsuUpgradeTargets())if(await requestHyunsuAudio(x.book,{quiet:true,upgrade:true}))sent++;if(sent)updateBookBadges()}
  finally{autoUpgrading=false}
 }
-// 발음 사전을 고친 뒤: 현수 오디오가 있는 책을 모두 서버에서 다시 만든다(inbox/<id>-hq.json — 예전 원음 바꾸기와 같은 길).
-// 다 된 책부터 같은 책에 바꿔 끼운다. 지금 듣는 책은 멈춘 뒤 바꾸고, 읽던 문단(book.index)은 건드리지 않는다.
+// 발음 사전을 고친 뒤: 현수 오디오가 있는 책마다 바뀐 문단만 서버에서 다시 만들어(inbox/<id>-fix.json → fix.yml, 보통 몇 분) 그 자리에 끼워 넣는다(applyAudioFix).
+// 끼워 넣을 수 없는 책은 서버가 통째로 다시 만들기(inbox/<id>-hq.json)로 바꾼다. 지금 듣는 책은 멈춘 뒤 바꾸고, 읽던 문단(book.index)은 건드리지 않는다.
 async function rebuildAllHyunsuAudio(){
  if(!githubKey){toast('먼저 GitHub 키를 저장해 주세요.',6000);return}
  let recs=[];try{recs=await storeReq('audio','readonly',s=>s.getAll())||[]}catch(e){}
@@ -948,12 +1005,11 @@ async function rebuildAllHyunsuAudio(){
  const busy=all.filter(x=>audioRequests[x.id]&&!audioRequests[x.id].error),free=all.filter(x=>!busy.includes(x));
  const todo=free.filter(x=>bookCharacters(x)<=audioBookMaxChars()),tooLong=free.length-todo.length;
  if(!todo.length){toast(busy.length?'모든 책을 이미 다시 만드는 중입니다.':all.length?'다시 만들 수 있는 책이 없습니다(90만 자가 넘는 책은 나눠야 합니다).':'현수 오디오가 있는 책이 없습니다.',7000);return}
- const chars=todo.reduce((s,x)=>s+bookCharacters(x),0),hours=Math.max(1,Math.round(chars/BUILD_GUESS_CPS/3600));
- if(!confirm(todo.length+'권의 현수 오디오를 지금 발음 사전으로 다시 만들까요?\n\n서버에서 한 권씩 만들어 모두 약 '+hours+'시간 걸리고, 다 된 책부터 지금 오디오와 바꿔 끼웁니다. 그동안 지금 오디오로 계속 들을 수 있고, 읽던 자리는 그대로입니다.'+(busy.length?'\n이미 만드는 중인 '+busy.length+'권은 그대로 둡니다.':'')+(tooLong?'\n90만 자가 넘는 '+tooLong+'권은 빼고 보냅니다.':'')+'\n\n보낸 글은 받기 전까지 공개 저장소에 있습니다.'))return false;
+ if(!confirm(todo.length+'권의 현수 오디오에서 발음이 바뀐 문단만 지금 발음 사전으로 바꿀까요?\n\n서버가 바뀐 문단만 새로 만들어 보통 몇 분 안에 그 자리에 끼워 넣습니다. 그동안 지금 오디오로 계속 들을 수 있고, 읽던 자리는 그대로입니다.'+(busy.length?'\n이미 만드는 중인 '+busy.length+'권은 그대로 둡니다.':'')+(tooLong?'\n90만 자가 넘는 '+tooLong+'권은 빼고 보냅니다.':'')+'\n\n보낸 글은 받기 전까지 공개 저장소에 있습니다.'))return false;
  const btn=$('#rebuildAllAudioBtn');if(btn)btn.disabled=true;let ok=0;
- try{for(const x of todo){toast('다시 만들기 요청 보내는 중 '+(ok+1)+'/'+todo.length,4000);if(await requestHyunsuAudio(x,{quiet:true,upgrade:true,force:true}))ok++}}finally{if(btn)btn.disabled=false}
- audioLog('새 발음으로 다시 만들기: '+ok+'/'+todo.length+'권 보냄');try{localStorage.setItem('yb-rebuild-total',String(Object.values(audioRequests).filter(r=>r?.rebuild).length))}catch(e){}updateBookBadges();
- toast(ok+'권을 새 발음으로 다시 만들도록 보냈습니다. 짧은 책부터 한 권씩 만들어 다 된 책부터 바꿔 끼웁니다.'+(ok<todo.length?' 실패 '+(todo.length-ok)+'권':''),9000);
+ try{for(const x of todo){toast('다시 만들기 요청 보내는 중 '+(ok+1)+'/'+todo.length,4000);if(await requestHyunsuAudio(x,{quiet:true,fix:true}))ok++}}finally{if(btn)btn.disabled=false}
+ audioLog('발음 고친 곳만 바꾸기: '+ok+'/'+todo.length+'권 보냄');try{localStorage.setItem('yb-rebuild-total',String(Object.values(audioRequests).filter(r=>r?.rebuild).length))}catch(e){}updateBookBadges();
+ toast(ok+'권에서 발음이 바뀐 문단만 새로 만들도록 보냈습니다. 보통 몇 분 안에 알아서 바꿔 끼웁니다.'+(ok<todo.length?' 실패 '+(todo.length-ok)+'권':''),9000);
  return ok
 }
 async function requestHyunsuAudioMany(books){
@@ -979,7 +1035,7 @@ async function loadBuildStatus(){
 const BUILD_GUESS_CPS=3500/60,BUILD_BYTES_PER_CHAR=667,BUILD_SPACE_BYTES=950*1048576;
 function planBuildEtas(status){
  const now=Date.now(),pending=[];
- for(const [bookId,req] of Object.entries(audioRequests)){if(req.ready||req.error)continue;const book=state.books.find(x=>x.id===bookId);if(!book)continue;req.chars=bookCharacters(book);req.build=null;pending.push(req)}
+ for(const [bookId,req] of Object.entries(audioRequests)){if(req.ready||req.error)continue;if(req.fix){req.build={fix:true};continue}const book=state.books.find(x=>x.id===bookId);if(!book)continue;req.chars=bookCharacters(book);req.build=null;pending.push(req)}
  if(!pending.length)return;
  const byId=new Map(pending.map(r=>[r.id,r])),fresh=status&&now-(Number(status.updated)||0)<20*60000,c=fresh?status.current:null;
  let cps=BUILD_GUESS_CPS,t=now,guess=true,bytes=0;for(const r of Object.values(audioRequests))if(r.ready&&!r.upgrade)bytes+=Number(r.bytes)||0;   // 다 만들었지만 폰이 아직 안 받아 간 책이 서버 자리를 차지한다
@@ -1029,7 +1085,8 @@ async function checkAudioRequests({first=null}={}){
    const book=state.books.find(b=>b.id===bookId);
    if(!book||(state.audioIds.has(bookId)&&!req.upgrade)){delete audioRequests[bookId];continue}
    const item=shelf?.items?.find(x=>x.id===req.id);
-   if(item){req.ready=true;req.error='';req.bytes=Number(item.bytes)||0;const auto=autoAudioMaxBytes();if(bookId===first||audioWanted.has(bookId)||auto>0&&(req.upgrade||req.bytes<=auto))ready.push({bookId,req,book,item});continue}
+   if(item&&req.fix&&item.full){audioRequests[bookId]={id:req.id.replace(/-fix$/,'-hq'),title:req.title,requested:Date.now(),upgrade:true,rebuild:true};deleteServerBook(item.id).catch(e=>console.warn('서버에서 지우지 못함',e));audioLog('발음 고치기 → 통째로 다시 만들기: 「'+book.title.slice(0,40)+'」 '+(item.reason||''));continue}   // 서버가 끼워 넣을 수 없다고 하면 통째로 다시 만들기(서버가 -hq 요청을 이미 넣었다)
+   if(item){req.ready=true;req.error='';req.bytes=Number(item.bytes)||0;const auto=autoAudioMaxBytes();if(req.fix||bookId===first||audioWanted.has(bookId)||auto>0&&(req.upgrade||req.bytes<=auto))ready.push({bookId,req,book,item});continue}   // 고친 문단 조각은 작아서 알아서 받는다
    req.ready=false;
    if(shas){const sha=shas.get(req.id);if(!sha||sha===req.sha)continue;req.sha=sha}
    try{const r=await fetch('https://raw.githubusercontent.com/'+AUDIO_REPO+'/main/inbox/'+req.id+'.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();req.error=typeof j.error==='string'?j.error.slice(0,200):''}}catch(e){}
@@ -1043,8 +1100,13 @@ async function checkAudioRequests({first=null}={}){
    if(bookId!==first&&bookId===state.audioBookId&&(state.playing||state.softPause))continue;   // 지금 듣는 책은 듣는 중에 바꾸지 않는다(멈춘 뒤 받는다)
    req.progress=0;updateBookBadges();if(document.hidden)audioLog('화면 꺼진 채 오디오 받기: 「'+book.title.slice(0,40)+'」');
    try{
-    const n=await downloadShelfBook(item,text=>{const m=String(text).match(/(\d+)%/);if(m){req.progress=Number(m[1]);audioPollingSince=Date.now();updateBookBadges()}},{signal:ctl.signal});if(document.hidden)audioLog((n?'오디오 받기 끝':'받은 오디오를 붙이지 못함')+': 「'+book.title.slice(0,40)+'」');
-    if(n)(audioWanted.delete(bookId),saveAudioWanted());if(n&&req.upgrade){const wasRebuild=req.rebuild;delete audioRequests[bookId];await saveAudioRequests();{const p=rebuildProgress();toast('「'+book.title.slice(0,40)+'」 '+(wasRebuild?'새 발음으로 바꿨습니다':'원음 오디오로 바꿨습니다')+(p?' · '+p.done+'/'+p.total+'권':'')+'. 읽던 자리는 그대로입니다.',7000)}if(state.book?.id===bookId&&!state.playing)await loadBookAudio(bookId);if(item.source==='iphone')deleteServerBook(item.id).catch(e=>console.warn('서버에서 지우지 못함',e))}
+    const onText=text=>{const m=String(text).match(/(\d+)%/);if(m){req.progress=Number(m[1]);audioPollingSince=Date.now();updateBookBadges()}};
+    let n,fixed=null;
+    if(req.fix){fixed=await applyAudioFix(book,item,onText,{signal:ctl.signal});
+     if(fixed==='full'){delete audioRequests[bookId];await saveAudioRequests();deleteServerBook(item.id).catch(()=>{});audioLog('발음 고치기 조각을 끼워 넣지 못해 통째로 다시 만듦: 「'+book.title.slice(0,40)+'」');await requestHyunsuAudio(book,{quiet:true,upgrade:true,force:true});continue}
+     n=1}
+    else n=await downloadShelfBook(item,onText,{signal:ctl.signal});if(document.hidden)audioLog((n?'오디오 받기 끝':'받은 오디오를 붙이지 못함')+': 「'+book.title.slice(0,40)+'」');
+    if(n)(audioWanted.delete(bookId),saveAudioWanted());if(n&&req.upgrade){const wasRebuild=req.rebuild;delete audioRequests[bookId];await saveAudioRequests();{const p=rebuildProgress();toast('「'+book.title.slice(0,40)+'」 '+(fixed!=null?(fixed?'발음 고친 '+fixed+'곳을 바꿨습니다':'바뀐 발음이 없습니다'):wasRebuild?'새 발음으로 바꿨습니다':'원음 오디오로 바꿨습니다')+(p?' · '+p.done+'/'+p.total+'권':'')+'. 읽던 자리는 그대로입니다.',7000);if(fixed!=null)audioLog('발음 고친 곳만 바꿈: 「'+book.title.slice(0,40)+'」 '+fixed+'곳')}if(state.book?.id===bookId&&!state.playing)await loadBookAudio(bookId);if(item.source==='iphone')deleteServerBook(item.id).catch(e=>console.warn('서버에서 지우지 못함',e))}
     else if(n){delete audioRequests[bookId];await saveAudioRequests();toast('「'+book.title.slice(0,60)+'」에 현수 오디오가 붙었습니다. 읽어주기를 누르면 들을 수 있습니다.',8000);if(state.book?.id===bookId&&!state.playing)await loadBookAudio(bookId);if(item.source==='iphone')deleteServerBook(item.id).catch(e=>console.warn('서버에서 지우지 못함',e))}
    }catch(e){console.error(e);if(document.hidden)audioLog('오디오 받기 멈춤: '+(e?.message||e));if(e?.name==='AbortError')break}
    finally{delete req.progress;updateBookBadges()}
@@ -1058,7 +1120,7 @@ function downloadAllReadyAudio(){const list=readyAudioDownloads();if(!list.lengt
 // 아이폰에서 요청해 만든 오디오는 이 기기에 받고 나면 서버(공개 저장소)에서 지운다 — 책 폴더와 목록 항목을 기록 하나로.
 // PC 작업실이 올린 추천 글은 지우지 않는다(source가 iphone인 것만).
 async function deleteServerBook(id){
- if(!githubKey||!/^b-[0-9a-f]{12}(-hq)?$/.test(id))return false;
+ if(!githubKey||!/^b-[0-9a-f]{12}(-hq|-fix)?$/.test(id))return false;
  const api='https://api.github.com/repos/'+AUDIO_REPO;
  const gh=async(path,opt={})=>{const r=await fetch(api+path,{...opt,headers:{Authorization:'Bearer '+githubKey,Accept:'application/vnd.github+json',...(opt.body?{'Content-Type':'application/json'}:{})}});if(!r.ok)throw Object.assign(Error('GitHub '+r.status),{status:r.status});return r.json()};
  for(let attempt=0;attempt<3;attempt++){
