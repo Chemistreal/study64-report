@@ -95,6 +95,24 @@ const MB=x=>(x/1048576).toFixed(1)+'MB';
   const reset=await page.evaluate(async()=>({books:state.books.length,audio:await storeReq('audio','readonly',s=>s.count()),wanted:localStorage.getItem('yb-audio-wanted'),other:localStorage.getItem('other-site-key'),cache:await caches.has('test-cache')}));
   assert.deepEqual(reset,{books:0,audio:0,wanted:null,other:'1',cache:false});
   assert.deepEqual(errors,[]);
-  console.log('WebKit 끼워 넣기 디스크 크기 그대로 · 기기 저장소 표시·조각 정리·오디오만 지우기·완전 초기화 PASS');
+  // 저장소를 아예 못 열면(아이폰 저장 공간이 꽉 참 등) 그 자리에 초기화 화면이 뜨고, 거기서 지우면 다시 열린다
+  await page.evaluate(()=>addBook('남은 책','md',[{kind:'paragraph',text:'지워질 글'}]));
+  await page.addInitScript(()=>{if(localStorage.getItem('yb-test-db')!=='broken'&&localStorage.getItem('yb-test-db')!=='slow')return;const real=indexedDB.open.bind(indexedDB),mode=localStorage.getItem('yb-test-db');window.__ybDbOpenWaitMs=1500;
+   indexedDB.open=(name,v)=>{if(name!=='yeobaek-reader-v1')return real(name,v);const req={};if(mode==='broken')setTimeout(()=>{req.error=new DOMException('The quota has been exceeded.','QuotaExceededError');req.onerror?.({target:req})},50);return req}});
+  for(const mode of ['broken','slow']){
+   await page.evaluate(m=>localStorage.setItem('yb-test-db',m),mode);
+   page.removeAllListeners('dialog');const seen=[];page.on('dialog',d=>{seen.push(d.message());d.accept()});
+   await page.reload({waitUntil:'domcontentloaded'});
+   await page.waitForSelector('#storageRescue',{timeout:10000});
+   const text=await page.locator('#storageRescue').textContent();
+   assert.match(text,mode==='broken'?/이유: The quota has been exceeded/:/15초 넘게/,text);assert.match(text,/인터넷 사용 기록 삭제/);
+   await Promise.all([page.waitForEvent('load',{timeout:20000}),page.click('#rescueResetBtn')]);
+   assert.equal(seen.length,2,'two confirmations: '+JSON.stringify(seen));
+   await page.waitForFunction(()=>typeof state!=='undefined'&&state.db);
+   const after=await page.evaluate(()=>({books:state.books.length,rescue:!!document.getElementById('storageRescue'),flag:localStorage.getItem('yb-test-db')}));
+   assert.deepEqual(after,{books:0,rescue:false,flag:null},mode);
+   await page.evaluate(()=>addBook('남은 책','md',[{kind:'paragraph',text:'지워질 글'}]));
+  }
+  console.log('WebKit 끼워 넣기 디스크 크기 그대로 · 기기 저장소 표시·조각 정리·오디오만 지우기·완전 초기화 · 저장소를 못 열 때 초기화 화면(실패·오래 걸림) PASS');
  }finally{await ctx?.close();server.close();await fs.rm(tmp,{recursive:true,force:true}).catch(()=>{})}
 })().catch(e=>{console.error(e);process.exit(1)});
