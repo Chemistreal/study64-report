@@ -188,6 +188,9 @@ jobs:
       - name: 지난 오디오 책 모두 다시 받기 — 책마다 최근 오디오 + 고친 발음 조각을 기록에서 받고, 끊기면 이어 받는다
         timeout-minutes: 3
         run: YEOBAEK_PYTHON=python3 NODE_PATH=tests/node_modules node tests/reader-audio-restore.js
+      - name: 책·읽던 자리만 남기고 초기화 — 되살린 뒤 오디오 있던 책만 처음부터 다시 만들기
+        timeout-minutes: 3
+        run: NODE_PATH=tests/node_modules node tests/reader-keep-reset.js
       # 아이폰(사파리·크롬)은 WebKit이다. WebKit은 기기 저장소에서 꺼낸 오디오를 잘라 이은 것을 저장하면
       # 조각마다 원래 파일 전체를 복사해, 끼워 넣기를 거듭하면 한 MP3가 78GB·148GB가 되었다(2026-11-30).
       - name: webkit 설치
