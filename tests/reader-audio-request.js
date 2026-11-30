@@ -101,7 +101,7 @@ const root=path.resolve(__dirname,'..');
   await badge('요청 시험').click();
   await page.waitForFunction(id=>state.audioIds.has(id),bookId,{timeout:10000});
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('yb-audio-wanted')||'[]').length),0,'a finished download leaves the to-download list');
-  const attached=await page.evaluate(async id=>{const a=await storeReq('audio','readonly',s=>s.get(id));return {books:state.books.length,size:a.blob.size,timeline:a.timeline.length,pending:Object.keys(audioRequests).length}},bookId);
+  const attached=await page.evaluate(async id=>{const a=await readAudio(id);return {books:state.books.length,size:a.blob.size,timeline:a.timeline.length,pending:Object.keys(audioRequests).length}},bookId);
   assert.deepEqual(attached,{books:1,size:bytes.length,timeline:3,pending:0});
   // 받은 뒤: 아이폰 요청분은 서버에서 책 폴더 전체와 목록 항목을 기록 하나로 지운다. PC 추천 글은 남는다.
   await page.waitForFunction(()=>true);for(let i=0;i<50&&gitHead<2;i++)await new Promise(r=>setTimeout(r,100));   // 지우기 기록(PATCH)까지 끝난 뒤 본다
@@ -202,7 +202,7 @@ const root=path.resolve(__dirname,'..');
   await page.evaluate(()=>{window.__ybAutoAudioMaxBytes=100});   // 크기와 상관없이 받는다
   await badge('요청 시험').click();
   await page.waitForFunction(id=>!audioRequests[id],bookId,{timeout:10000});
-  const swapped=await page.evaluate(async id=>{const a=await storeReq('audio','readonly',s=>s.get(id));const parts=(await storeReq('meta','readonly',s=>s.getAllKeys())).filter(k=>String(k).startsWith('audio-part:'));return {books:state.books.length,size:a.blob.size,profile:a.profile,voice:a.aiVoice,left:Object.values(audioRequests).filter(r=>r.upgrade).length,parts:parts.length}},bookId);
+  const swapped=await page.evaluate(async id=>{const a=await readAudio(id);const parts=(await storeReq('meta','readonly',s=>s.getAllKeys())).filter(k=>String(k).startsWith('audio-part:'));return {books:state.books.length,size:a.blob.size,profile:a.profile,voice:a.aiVoice,left:Object.values(audioRequests).filter(r=>r.upgrade).length,parts:parts.length+(await orphanAudioGens()).length}},bookId);
   assert.deepEqual(swapped,{books:await page.evaluate(()=>state.books.length),size:hqBytes.length,profile:'high',voice:'Hyunsu',left:3,parts:0},'the original-quality audio (4 parts joined on the device) replaces the old one on the same book, staged parts are cleaned up');
   await page.evaluate(()=>{delete window.__ybAutoAudioMaxBytes});
   for(let i=0;i<50&&gitTrees.length===trees0;i++)await new Promise(r=>setTimeout(r,100));
@@ -333,7 +333,8 @@ const root=path.resolve(__dirname,'..');
   E.writeSiteBundle(expected,{mp3:nbMp3,marks:expected.blocks.map((x,i)=>[i,i*2]),duration:6,bytes:nbBytes.length,speed:1.5,profile:'high'},path.join(site,'books',sent.id+'-hq'),{partBytes:1000});
   P.upsertShelf(site,{id:sent.id+'-hq',title:expected.title,manifest:'books/'+sent.id+'-hq/book.json',bytes:nbBytes.length,duration:6,speed:1.5,profile:'high',source:'iphone'});
   const head13=gitHead;await page.evaluate(()=>{window.__ybAutoAudioMaxBytes=100;audioPolling=false;return checkAudioRequests({first:null})});
-  await page.waitForFunction(async id=>(await storeReq('audio','readonly',s=>s.get(id)))?.blob?.size===4200,bookId,{timeout:15000});
+  await page.waitForFunction(async id=>audioSize(await storeReq('audio','readonly',s=>s.get(id)))===4200,bookId,{timeout:15000});
+  await page.waitForFunction(id=>!audioRequests[id],bookId,{timeout:15000}).catch(()=>{});   // 붙인 뒤 예전 덩어리 정리까지 끝나야 요청이 지워진다
   for(let i=0;i<80&&gitHead===head13;i++)await new Promise(r=>setTimeout(r,100));   // 받은 -hq를 서버에서 지우는 기록까지 끝난 뒤
   const kept=await page.evaluate(id=>({index:state.books.find(x=>x.id===id).index,pending:!!audioRequests[id]}),bookId);
   assert.deepEqual(kept,{index:1,pending:false},'the new audio replaces the old one and the reading position stays');

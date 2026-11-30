@@ -2,7 +2,8 @@
 // '발음 고친 곳만 바꾸기'를 아이폰과 같은 엔진(WebKit)에서: 끼워 넣은 오디오가 디스크에서 제 크기로 저장되는지 본다.
 // WebKit은 기기 저장소에서 꺼낸 오디오를 잘라(slice) 이은 Blob을 다시 저장하면 자른 조각마다 원래 파일 전체를 복사해 둔다(크기 값은 맞게 보임).
 // 그래서 끼워 넣기를 거듭하면 한 파일이 곱절로 불어 아이폰 크롬에서 78GB·148GB MP3가 되었다(2026-11-30). 리더는 freshAudioBlob으로 새 덩어리를 만들어 저장한다.
-// 큰 오디오(앞에 무음 프레임 약 8MB)를 넣고 끼워 넣은 뒤, 브라우저 프로필 폴더의 실제 용량이 늘지 않았는지(남은 조각도 없는지) 잰다.
+// 통째로 이어 저장하면 반대로 원래 파일을 가리키기만 해서, 원래 기록을 지우면 오디오를 읽을 수 없게 된다(NotFoundError). 그래서 리더는 덩어리(audioChunks)로 나눠 저장한다.
+// 큰 오디오(앞에 무음 프레임 약 40MB — 16MB 덩어리 여러 개)를 넣고 끼워 넣은 뒤, 끝까지 읽히는지와 브라우저 프로필 폴더의 실제 용량이 늘지 않았는지(남은 조각도 없는지) 잰다.
 // 이어서 설정의 기기 저장소 정리: 사용량 표시, '남은 오디오 조각 정리', '오디오만 모두 지우기', '기기 저장소 완전 초기화'.
 const {webkit}=require('playwright');
 const http=require('node:http'),fs=require('node:fs/promises'),fss=require('node:fs'),path=require('node:path'),os=require('node:os');
@@ -28,7 +29,7 @@ const MB=x=>(x/1048576).toFixed(1)+'MB';
  P.upsertShelf(site,{id:sid+'-fix',kind:'fix',title:'고친 책',manifest:'books/'+sid+'-fix/fix.json',changed:fix.changed,bytes:fix.patches.reduce((n,p)=>n+p.bytes,0),source:'iphone',published:Date.now()});
  // 책 오디오 앞에 첫 프레임(무음)을 약 8MB 붙여 크게 만든다 → 문단 시간표도 그만큼 뒤로
  const main=fss.readFileSync(path.join(tmp,'main.mp3'));assert.equal(main.length%144,0);
- const PAD=58000,big=Buffer.concat([Buffer.concat(Array(PAD).fill(main.subarray(0,144))),main]),padSec=PAD*576/24000;
+ const PAD=290000,big=Buffer.concat([Buffer.concat(Array(PAD).fill(main.subarray(0,144))),main]),padSec=PAD*576/24000;
  const marks=meta.marks.map(([b,t])=>[b,Math.round((t+padSec)*1000)/1000]),duration=meta.duration+padSec;
  const server=http.createServer(async(req,res)=>{
   const url=decodeURIComponent((req.url||'/').split('?')[0]);let filename;
@@ -62,29 +63,32 @@ const MB=x=>(x/1048576).toFixed(1)+'MB';
    await page.evaluate(({id,sid})=>{audioRequests[id]={id:sid+'-fix',title:'고친 책',requested:Date.now(),upgrade:true,rebuild:true,fix:true};audioPolling=false;return checkAudioRequests()},{id:bookId,sid});
    await page.waitForFunction(id=>!audioRequests[id],bookId,{timeout:30000});
   }
-  const got=await page.evaluate(async id=>{const r=await storeReq('audio','readonly',s=>s.get(id));const keys=(await storeReq('meta','readonly',s=>s.getAllKeys())).filter(k=>/^audio-(part|stage):/.test(String(k)));return {size:r.blob.size,keys:keys.length,timeline:r.timeline}},bookId);
+  const got=await page.evaluate(async id=>{const r=await readAudio(id);const keys=(await storeReq('meta','readonly',s=>s.getAllKeys())).filter(k=>/^audio-(part|stage):/.test(String(k)));return {size:r.blob.size,read:(await r.blob.arrayBuffer()).byteLength,chunks:r.chunks?.count||0,keys:keys.length+(await orphanAudioGens()).length,timeline:r.timeline}},bookId);
   await page.waitForTimeout(800);
   const after=du(profile);
   console.log('WebKit 끼워 넣기 두 번: 오디오',MB(got.size),'· 프로필 폴더',MB(before),'→',MB(after));
   assert.ok(Math.abs(got.size-big.length)<200000,'audio stays about the same size: '+got.size);
-  assert.equal(got.keys,0,'no staged parts left in meta');
+  assert.equal(got.read,got.size,'the spliced audio reads back to the end (not a dangling reference)');assert.ok(got.chunks>=3,'stored as several fresh chunks: '+got.chunks);
+  assert.equal(got.keys,0,'no staged parts or orphan chunks left');
   assert.ok(after<before+big.length*0.5,'the stored audio must not grow on disk (WebKit slice copy): '+MB(before)+' → '+MB(after));
   // ── 설정의 기기 저장소 정리 ──
   await page.evaluate(async()=>{await storeReq('meta','readwrite',s=>{s.put({key:'audio-part:x:0:0',value:new Blob([new Uint8Array(3e6)])});s.put({key:'audio-stage:y:0',value:new Blob([new Uint8Array(2e6)])})});
    await storeReq('aiParts','readwrite',s=>s.put({id:'p1',blob:new Blob([new Uint8Array(1e6)])}));
-   await storeReq('audio','readwrite',s=>s.put({id:'lost-book',blob:new Blob([new Uint8Array(2e6)],{type:'audio/mpeg'}),name:'x.mp3'}))});
+   await storeReq('audio','readwrite',s=>s.put({id:'lost-book',blob:new Blob([new Uint8Array(2e6)],{type:'audio/mpeg'}),name:'x.mp3'}));
+   const broken=await addBook('깨진 책','md',[{kind:'paragraph',text:'파일이 없는 오디오'}]);await storeReq('audio','readwrite',s=>s.put({id:broken.id,chunks:{gen:'gone',count:2,size:100,type:'audio/mpeg'},name:'b.mp3'}));state.audioIds.add(broken.id)});
   await page.evaluate(()=>updateStorageStatus());
   const shown=await page.evaluate(()=>({usage:$('#storageUsage').textContent,detail:$('#storageDetail').textContent}));
   assert.match(shown.usage,/(GB|MB|KB) 사용 중/,'usage shown big: '+shown.usage);
-  assert.match(shown.detail,/책 1 · 오디오 2 · 설정·기록 \d+ · 기기 AI 조각 1 · 원본 파일 \d+ · 휴지통 0 · 오디오 총 [\d.]+ MB · 남은 오디오 조각 2개/,shown.detail);
+  assert.match(shown.detail,/책 2 · 오디오 3 · 설정·기록 \d+ · 기기 AI 조각 1 · 원본 파일 \d+ · 휴지통 0 · 오디오 총 [\d.]+ MB · 남은 오디오 조각 2개/,shown.detail);
   await page.evaluate(()=>cleanAudioLeftovers());
   const cleaned=await page.evaluate(async id=>({detail:$('#storageDetail').textContent,status:$('#storageActionStatus').textContent,audio:await storeReq('audio','readonly',s=>s.getAllKeys()),parts:await storeReq('aiParts','readonly',s=>s.count())}),bookId);
-  assert.deepEqual(cleaned.audio,[bookId],'only the orphan audio is removed');assert.equal(cleaned.parts,0);
-  assert.match(cleaned.status,/남은 오디오 조각 2개, 기기 AI 조각 1개, 책 없는 오디오 1개를 지웠습니다\. 사용량 .+ → .+\./,cleaned.status);
+  assert.deepEqual(cleaned.audio,[bookId],'the orphan and the unreadable audio are removed');assert.equal(cleaned.parts,0);
+  assert.match(cleaned.status,/남은 오디오 조각 2개, 기기 AI 조각 1개, 책 없는 오디오 1개, 읽을 수 없는 오디오 1개를 지웠습니다\. 지운 현수 오디오는 .+ 사용량 .+ → .+\./,cleaned.status);
   assert.doesNotMatch(cleaned.detail,/남은 오디오 조각/);
   await page.evaluate(()=>clearAllAudio());
   const cleared=await page.evaluate(async()=>({audio:await storeReq('audio','readonly',s=>s.count()),pos:await storeReq('audioPositions','readonly',s=>s.count()),books:await storeReq('books','readonly',s=>s.count()),status:$('#storageActionStatus').textContent,ids:state.audioIds.size}));
-  assert.deepEqual([cleared.audio,cleared.pos,cleared.books,cleared.ids],[0,0,1,0],'audio gone, the book stays');
+  assert.deepEqual([cleared.audio,cleared.pos,cleared.books,cleared.ids],[0,0,2,0],'audio gone, the books stay');
+  assert.equal(await page.evaluate(()=>storeReq('audioChunks','readonly',s=>s.count())),0,'chunks gone too');
   assert.match(cleared.status,/오디오 1개를 지웠습니다\. 사용량/);
   // 완전 초기화: 첫 확인(글 백업 권함)은 취소 → 두 번 확인 → 데이터베이스·캐시·yb- 키를 지우고 새로고침
   page.removeAllListeners('dialog');const asked=[];page.on('dialog',d=>{asked.push(d.message());asked.length===1?d.dismiss():d.accept()});

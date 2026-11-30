@@ -4,6 +4,7 @@
 // - 같은 책의 더 오래된 판은 받지 않는다 · 아직 사이트에 있는(지우지 않은) 폰 책도 함께 · 이미 오디오가 있는 책은 건너뜀
 // - 중간에 끊기면 다시 열 때 남은 책을 이어 받는다(yb-restore)
 // - 기기 저장소가 실제 책·오디오보다 크게 불면 알린다(checkStorageBloat)
+// - 이미 있는 지난 책 오디오를 지우고 깨끗하게 다시 받을 수 있다(저장 공간 정리)
 const {chromium}=require('playwright');
 const http=require('node:http'),fs=require('node:fs/promises'),fss=require('node:fs'),path=require('node:path'),os=require('node:os');
 const assert=require('node:assert/strict');
@@ -62,7 +63,7 @@ const PY=process.env.YEOBAEK_PYTHON||(process.platform==='win32'?'D:/yeobaek-stu
    try{const data=fss.readFileSync(path.join(hist,m[1],m[2]));return route.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/octet-stream'},body:data})}catch(e){return route.fulfill({status:404,body:''})}
   });
   const page=await context.newPage();
-  const errors=[];page.on('pageerror',e=>errors.push(e.message));const asked=[];page.on('dialog',d=>{asked.push(d.message());d.accept()});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));const asked=[];let wipeAnswer=false;page.on('dialog',d=>{asked.push(d.message());/먼저 지우고/.test(d.message())&&!wipeAnswer?d.dismiss():d.accept()});
   await page.goto(origin,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>typeof state!=='undefined'&&state.db);
   // D는 이미 오디오가 있다
@@ -76,12 +77,12 @@ const PY=process.env.YEOBAEK_PYTHON||(process.platform==='win32'?'D:/yeobaek-stu
   // 2) B는 받다 끊긴다 → 나머지는 받고 B는 남는다
   stall=true;
   await page.evaluate(()=>{window.__ybAudioPartTimeoutMs=3000;return restoreArchive()});
-  assert.match(asked[0],/지난 오디오 책 3권/);
+  assert.match(asked[0],/이미 있는 지난 책 오디오 1개.+먼저 지우고/s,'asks whether to wipe D first');assert.match(asked[1],/지난 오디오 책 3권/);
   await page.waitForFunction(()=>!restoreRunning&&restoreQueue.length<=1,null,{timeout:60000});
   let st=await page.evaluate(async()=>({queue:[...restoreQueue],saved:JSON.parse(localStorage.getItem('yb-restore')||'[]'),status:$('#restoreArchiveStatus').textContent}));
   assert.deepEqual(st.queue,[B.sid],JSON.stringify(st));assert.deepEqual(st.saved,[B.sid]);assert.match(st.status,/남은 지난 책 1권/);
   // A: 받은 오디오에 고친 조각이 끼워졌다(문단 지문이 고친 것과 같고 시간표가 옮겨짐)
-  const a=await page.evaluate(async sid=>{let book;for(const b of state.books)if(await shelfIdFor(b)===sid)book=b;const r=await storeReq('audio','readonly',s=>s.get(book.id));return {spoken:r.spoken,timeline:r.timeline,size:r.blob.size,title:book.title}},A.sid);
+  const a=await page.evaluate(async sid=>{let book;for(const b of state.books)if(await shelfIdFor(b)===sid)book=b;const r=await readAudio(book.id);return {spoken:r.spoken,timeline:r.timeline,size:r.blob.size,title:book.title}},A.sid);
   assert.equal(a.title,A.title);assert.deepEqual(a.spoken,fix.spoken,'the pronunciation fix was spliced in');
   assert.ok(a.timeline[2][1]-meta.marks[2][1]>0.9,'later paragraphs moved: '+JSON.stringify(a.timeline));
   assert.ok(!raws.some(p=>p.includes(sha(1))),'the older version of A is not downloaded');
@@ -89,7 +90,7 @@ const PY=process.env.YEOBAEK_PYTHON||(process.platform==='win32'?'D:/yeobaek-stu
   stall=false;
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>typeof state!=='undefined'&&state.db&&!localStorage.getItem('yb-restore')&&!restoreRunning,null,{timeout:60000});
-  const all=await page.evaluate(async()=>{const out={};for(const b of state.books){const r=await storeReq('audio','readonly',s=>s.get(b.id));out[b.title]=r?r.blob.size:0}return out});
+  const all=await page.evaluate(async()=>{const out={};for(const b of state.books){const r=await storeReq('audio','readonly',s=>s.get(b.id));out[b.title]=r?audioSize(r):0}return out});
   assert.deepEqual(Object.keys(all).sort(),[A.title,B.title,C.title,D.title].sort());
   assert.equal(all[B.title],main.length,'B joined from 3 parts');assert.equal(all[C.title],main.length);assert.equal(all[D.title],2000,'D kept its own audio');
   // 4) 다시 누르면 받을 것이 없다
@@ -98,7 +99,15 @@ const PY=process.env.YEOBAEK_PYTHON||(process.platform==='win32'?'D:/yeobaek-stu
   // 5) 기기 저장소가 실제보다 훨씬 크면 알린다
   const bloat=await page.evaluate(async()=>{const real=navigator.storage.estimate.bind(navigator.storage);navigator.storage.estimate=async()=>({...(await real()),usage:9e9});localStorage.removeItem('yb-bloat-warned');const r=await checkStorageBloat();return {r,toast:$('#toast').textContent}});
   assert.equal(bloat.r.bloated,true);assert.match(bloat.toast,/기기 저장소가 실제 책·오디오\(.+\)보다 훨씬 큰 9\.00 GB/);
+  // 6) 이미 있는 오디오를 지우고 깨끗하게 다시 받기 → D도 서버 기록의 오디오로 바뀌고, 남는 덩어리가 없다
+  wipeAnswer=true;asked.length=0;
+  await page.evaluate(()=>restoreArchive());
+  assert.match(asked[0],/이미 있는 지난 책 오디오 4개/);assert.match(asked[1],/지난 오디오 책 4권/);
+  await page.waitForFunction(()=>!restoreRunning&&!restoreQueue.length&&!localStorage.getItem('yb-restore'),null,{timeout:60000});
+  const again=await page.evaluate(async()=>{const out={};for(const b of state.books){const r=await readAudio(b.id);out[b.title]=r?(await r.blob.arrayBuffer()).byteLength:0}return {out,orphans:(await orphanAudioGens()).length,books:state.books.length}});
+  assert.equal(again.books,4,'no duplicate books');assert.equal(again.orphans,0,'no leftover chunks');
+  assert.equal(again.out[D.title],main.length,'D was wiped and downloaded again');assert.equal(again.out[B.title],main.length);
   assert.deepEqual(errors,[]);
-  console.log('지난 오디오 책 모두 다시 받기: 책마다 최근 오디오 + 고친 발음 조각 · 오래된 판·이미 있는 책 건너뜀 · 사이트에 남은 책도 · 끊기면 다시 열 때 이어 받기 · 저장소 불어남 알림 PASS');
+  console.log('지난 오디오 책 모두 다시 받기: 책마다 최근 오디오 + 고친 발음 조각 · 오래된 판·이미 있는 책 건너뜀 · 사이트에 남은 책도 · 끊기면 다시 열 때 이어 받기 · 저장소 불어남 알림 · 지우고 깨끗하게 다시 받기 PASS');
  }finally{await browser?.close();server.close();await fs.rm(tmp,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exit(1)});

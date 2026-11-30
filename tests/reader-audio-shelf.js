@@ -59,7 +59,7 @@ const root=path.resolve(__dirname,'..');
   // 2) 담기 → 조각 3개를 받아 잇고, 글·시간표·목소리와 함께 서재에 들어간다
   await row.locator('button').click();
   await page.waitForFunction(()=>state.books.some(b=>b.title==='오디오 시험 책')&&state.audioIds.size===1,null,{timeout:15000});
-  const saved=await page.evaluate(async()=>{const b=state.books.find(x=>x.title==='오디오 시험 책');const a=await storeReq('audio','readonly',s=>s.get(b.id));return {blocks:b.blocks.length,size:a.blob.size,head:[...new Uint8Array(await a.blob.slice(0,8).arrayBuffer())],timeline:a.timeline,duration:a.timelineDuration,voice:a.aiVoice}});
+  const saved=await page.evaluate(async()=>{const b=state.books.find(x=>x.title==='오디오 시험 책');const a=await readAudio(b.id);return {blocks:b.blocks.length,size:a.blob.size,head:[...new Uint8Array(await a.blob.slice(0,8).arrayBuffer())],timeline:a.timeline,duration:a.timelineDuration,voice:a.aiVoice}});
   assert.equal(saved.blocks,book.blocks.length);assert.equal(saved.size,bytes.length);assert.deepEqual(saved.head,[...bytes.subarray(0,8)]);
   assert.equal(saved.timeline.length,book.blocks.length);assert.equal(saved.duration,r.duration);assert.equal(saved.voice,'Hyunsu');
   assert.deepEqual(requested.filter(u=>u.endsWith('.mp3')).sort(),['/yeobaek-audio/books/'+id+'/audio.001.mp3','/yeobaek-audio/books/'+id+'/audio.002.mp3','/yeobaek-audio/books/'+id+'/audio.003.mp3']);
