@@ -185,6 +185,14 @@ jobs:
       - name: 발음 고친 곳만 바꾸기(폰) — 조각을 오디오에 끼워 넣고 소리·시간표 확인
         timeout-minutes: 3
         run: YEOBAEK_PYTHON=python3 NODE_PATH=tests/node_modules node tests/reader-audio-fix.js
+      # 아이폰(사파리·크롬)은 WebKit이다. WebKit은 기기 저장소에서 꺼낸 오디오를 잘라 이은 것을 저장하면
+      # 조각마다 원래 파일 전체를 복사해, 끼워 넣기를 거듭하면 한 MP3가 78GB·148GB가 되었다(2026-11-30).
+      - name: webkit 설치
+        timeout-minutes: 10
+        run: npx --prefix tests playwright install --with-deps webkit
+      - name: 아이폰 엔진(WebKit)에서 끼워 넣은 오디오가 디스크에서 불지 않고, 기기 저장소 정리·완전 초기화가 된다
+        timeout-minutes: 5
+        run: YEOBAEK_PYTHON=python3 NODE_PATH=tests/node_modules node tests/reader-audio-fix-webkit.js
       - name: 여백에서 담은 책을 현수 오디오로 요청하고, 완성되면 그 책에 알아서 붙는다
         timeout-minutes: 3
         run: NODE_PATH=tests/node_modules node tests/reader-audio-request.js
