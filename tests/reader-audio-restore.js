@@ -5,6 +5,7 @@
 // - 중간에 끊기면 다시 열 때 남은 책을 이어 받는다(yb-restore)
 // - 기기 저장소가 실제 책·오디오보다 크게 불면 알린다(checkStorageBloat)
 // - 이미 있는 지난 책 오디오를 지우고 깨끗하게 다시 받을 수 있다(저장 공간 정리)
+// - 지난 책 고르기 창: 빈 기기에서 글은 고른 것을 바로 담고, 오디오는 고른 책만 받는다
 const {chromium}=require('playwright');
 const http=require('node:http'),fs=require('node:fs/promises'),fss=require('node:fs'),path=require('node:path'),os=require('node:os');
 const assert=require('node:assert/strict');
@@ -56,12 +57,13 @@ const PY=process.env.YEOBAEK_PYTHON||(process.platform==='win32'?'D:/yeobaek-stu
   browser=await chromium.launch({headless:true});
   const context=await browser.newContext();
   let stall=false;
-  await context.route('https://raw.githubusercontent.com/**',async route=>{
+  const rawRoute=async route=>{
    const u=new URL(route.request().url()),m=u.pathname.match(/^\/Chemistreal\/yeobaek-audio\/([0-9a-f]{40})\/(books\/.+)$/);raws.push(u.pathname);
    if(!m)return route.fulfill({status:404,body:''});
    if(stall&&m[2].includes(B.sid))return route.abort('internetdisconnected');
    try{const data=fss.readFileSync(path.join(hist,m[1],m[2]));return route.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/octet-stream'},body:data})}catch(e){return route.fulfill({status:404,body:''})}
-  });
+  };
+  await context.route('https://raw.githubusercontent.com/**',rawRoute);
   const page=await context.newPage();
   const errors=[];page.on('pageerror',e=>errors.push(e.message));const asked=[];let wipeAnswer=false;page.on('dialog',d=>{asked.push(d.message());/먼저 지우고/.test(d.message())&&!wipeAnswer?d.dismiss():d.accept()});
   await page.goto(origin,{waitUntil:'domcontentloaded'});
@@ -107,7 +109,27 @@ const PY=process.env.YEOBAEK_PYTHON||(process.platform==='win32'?'D:/yeobaek-stu
   const again=await page.evaluate(async()=>{const out={};for(const b of state.books){const r=await readAudio(b.id);out[b.title]=r?(await r.blob.arrayBuffer()).byteLength:0}return {out,orphans:(await orphanAudioGens()).length,books:state.books.length}});
   assert.equal(again.books,4,'no duplicate books');assert.equal(again.orphans,0,'no leftover chunks');
   assert.equal(again.out[D.title],main.length,'D was wiped and downloaded again');assert.equal(again.out[B.title],main.length);
+  // 7) 새 기기(빈 저장소)에서 지난 책 고르기: 글은 모두 담고, 오디오는 B만 받는다
+  const ctx2=await browser.newContext();await ctx2.route('https://raw.githubusercontent.com/**',rawRoute);const p2=await ctx2.newPage();p2.on('pageerror',e=>errors.push(e.message));p2.on('dialog',d=>d.accept());
+  await p2.goto(origin,{waitUntil:'domcontentloaded'});await p2.waitForFunction(()=>typeof state!=='undefined'&&state.db);
+  await p2.evaluate(()=>openRestorePicker());await p2.waitForSelector('#restoreList .restore-row');
+  const rows=await p2.evaluate(()=>[...document.querySelectorAll('#restoreList .restore-row')].map(r=>({base:r.dataset.base,text:r.querySelector('.pick-text').checked,audio:r.querySelector('.pick-audio').checked})));
+  await p2.setViewportSize({width:360,height:760});const fit=await p2.evaluate(()=>{const m=$('#restoreModal');const r=m.getBoundingClientRect();return {over:m.scrollWidth-m.clientWidth,out:Math.max(0,Math.round(r.right-innerWidth))}});assert.deepEqual(fit,{over:0,out:0},'the picker fits a 360px phone');
+  if(process.env.YB_SHOT)await p2.screenshot({path:process.env.YB_SHOT});
+  assert.equal(rows.length,4,JSON.stringify(rows));assert.ok(rows.every(r=>r.text&&!r.audio),'text picked, audio not picked by default');
+  await p2.locator('#restoreList .restore-row[data-base="'+B.sid+'"] .pick-audio').check();
+  assert.match(await p2.locator('#restoreSummary').textContent(),/글 4권 · 오디오 1권/);
+  await p2.click('#restoreImportBtn');
+  await p2.waitForFunction(()=>$('#restoreModal').classList.contains('hidden')&&state.books.length===4&&!restoreRunning&&!restoreQueue.length&&!localStorage.getItem('yb-restore'),null,{timeout:60000}).catch(async e=>{console.log('summary:',await p2.locator('#restoreSummary').textContent());throw e});
+  const picked=await p2.evaluate(async()=>{const out={};for(const b of state.books){const r=await storeReq('audio','readonly',s=>s.get(b.id));out[b.title]=r?audioSize(r):0}return {out,open:!$('#restoreModal').classList.contains('hidden')}});
+  assert.deepEqual(Object.keys(picked.out).sort(),[A.title,B.title,C.title,D.title].sort(),'all four texts are in the library');
+  assert.deepEqual([picked.out[A.title],picked.out[B.title],picked.out[C.title],picked.out[D.title]],[0,main.length,0,0],'only B got audio');assert.equal(picked.open,false);
+  // 다시 열면 글 있음(고를 수 없음) · B는 오디오 있음
+  await p2.evaluate(()=>openRestorePicker());await p2.waitForSelector('#restoreList .restore-row');
+  const again2=await p2.evaluate(()=>[...document.querySelectorAll('#restoreList .restore-row')].map(r=>({base:r.dataset.base,textOff:r.querySelector('.pick-text').disabled,detail:r.querySelector('.shelf-detail').textContent})));
+  assert.ok(again2.every(r=>r.textOff),'texts are already there');assert.match(again2.find(r=>r.base===B.sid).detail,/오디오 있음/);
+  await ctx2.close();
   assert.deepEqual(errors,[]);
-  console.log('지난 오디오 책 모두 다시 받기: 책마다 최근 오디오 + 고친 발음 조각 · 오래된 판·이미 있는 책 건너뜀 · 사이트에 남은 책도 · 끊기면 다시 열 때 이어 받기 · 저장소 불어남 알림 · 지우고 깨끗하게 다시 받기 PASS');
+  console.log('지난 오디오 책 모두 다시 받기: 책마다 최근 오디오 + 고친 발음 조각 · 오래된 판·이미 있는 책 건너뜀 · 사이트에 남은 책도 · 끊기면 다시 열 때 이어 받기 · 저장소 불어남 알림 · 지우고 깨끗하게 다시 받기 · 고르기 창(글 먼저·오디오는 고른 책만) PASS');
  }finally{await browser?.close();server.close();await fs.rm(tmp,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exit(1)});
