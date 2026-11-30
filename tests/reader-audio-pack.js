@@ -36,7 +36,7 @@ const BODY=['첫 문단입니다. 꾸러미 시험.','둘째 문단입니다.','
   await phone.evaluate(async body=>{await addBook('꾸러미 시험','md',body.map(text=>({kind:'paragraph',text})));backToLibrary()},BODY);
   await phone.locator('#composerFileInput').setInputFiles(packs);
   await phone.waitForFunction(()=>state.books.length===2&&state.audioIds.size===2,null,{timeout:15000});
-  const got=await phone.evaluate(async()=>{const all=await storeReq('audio','readonly',s=>s.getAll());return {titles:state.books.map(b=>b.title).sort(),audio:all.map(r=>({title:state.books.find(b=>b.id===r.id)?.title,voice:r.aiVoice,size:r.blob.size,timeline:r.timeline||null})).sort((a,b)=>a.title.localeCompare(b.title))}});
+  const got=await phone.evaluate(async()=>{const all=await storeReq('audio','readonly',s=>s.getAll());return {titles:state.books.map(b=>b.title).sort(),audio:all.map(r=>({title:state.books.find(b=>b.id===r.id)?.title,voice:r.aiVoice,size:audioSize(r),timeline:r.timeline||null})).sort((a,b)=>a.title.localeCompare(b.title))}});
   assert.deepEqual(got.titles,['새로 갈 책','꾸러미 시험'].sort(),'the matching book is reused, the missing one is created: '+JSON.stringify(got.titles));
   assert.deepEqual(got.audio.find(a=>a.title==='꾸러미 시험'),{title:'꾸러미 시험',voice:'Hyunsu',size:4000,timeline:[[0,0],[1,1.5],[2,3]]},'audio and paragraph timeline arrive with the book');
   assert.equal(got.audio.find(a=>a.title==='새로 갈 책').size,3000);

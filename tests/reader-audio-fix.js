@@ -56,7 +56,7 @@ const PY=process.env.YEOBAEK_PYTHON||(process.platform==='win32'?'D:/yeobaek-stu
   await page.waitForFunction(id=>!audioRequests[id],bookId,{timeout:15000});
   assert.match(await page.locator('#toast').textContent(),/발음 고친 3곳을 바꿨습니다/,'toast says how many paragraphs changed');
   const got=await page.evaluate(async id=>{
-   const rec=await storeReq('audio','readonly',s=>s.get(id)),book=state.books.find(b=>b.id===id);
+   const rec=await readAudio(id),book=state.books.find(b=>b.id===id);
    const ctx=new OfflineAudioContext(1,24000,24000),buf=await ctx.decodeAudioData(await rec.blob.arrayBuffer()),x=buf.getChannelData(0);
    const power=(a,b,f)=>{let re=0,im=0,n=0;for(let i=Math.max(0,Math.round(a*24000));i<Math.min(x.length,Math.round(b*24000));i++,n++){const w=2*Math.PI*f*i/24000;re+=x[i]*Math.cos(w);im+=x[i]*Math.sin(w)}return n?Math.hypot(re,im)/n:0};
    const peak=(a,b)=>{let m=0;for(let i=Math.max(0,Math.round(a*24000));i<Math.min(x.length,Math.round(b*24000));i++)m=Math.max(m,Math.abs(x[i]));return m};
