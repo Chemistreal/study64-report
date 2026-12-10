@@ -280,6 +280,25 @@ function runRuntimeChecks() {
   }
 
   // ---- 10. 저장 용량 측정 ----
+  section('날마다 사본 (english-8)');
+  try {
+    const L = W.localStorage;
+    Object.keys(L).filter(k => k.indexOf('prism_records_v1') === 0).forEach(k => L.removeItem(k));
+    const ans = {}; for (let q = 1; q <= 96; q++) ans[q] = (q % 5) + 1;
+    W.prismStoreAdd('테스트갑', ans, null);
+    W.prismStoreAdd('테스트을', ans, null);
+    const baks = W.prismRecordsBackups ? W.prismRecordsBackups() : [];
+    check('그날 두 번째 저장부터 사본이 한 벌 생긴다', baks.length === 1, baks.join(','));
+    for (let d = 1; d <= 9; d++) L.setItem('prism_records_v1.bak.2026-01-0' + d, '[]');
+    W.prismStoreAdd('테스트병', ans, null);
+    check('사본은 일곱 벌만 둔다', W.prismRecordsBackups().length === 7, W.prismRecordsBackups().length + '벌');
+    L.setItem('prism_records_v1', '{깨진');
+    const back = W.prismStoreList();
+    check('본 기록이 깨지면 가장 최근 사본으로 읽는다', Array.isArray(back) && back.length >= 1 && !!W.__prismRestoredFrom, back.length + '건 · ' + W.__prismRestoredFrom);
+    Object.keys(L).filter(k => k.indexOf('prism_records_v1') === 0).forEach(k => L.removeItem(k));
+    W.__prismRestoredFrom = undefined;
+  } catch (e) { no('날마다 사본', e.message.slice(0,80)); }
+
   section('저장 용량');
   if (typeof W.prismStorageUsage === 'function') {
     try {

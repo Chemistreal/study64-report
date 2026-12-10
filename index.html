@@ -7020,11 +7020,39 @@ html.prismAdmin #prismAdminFab{display:block}
   function $(id){return document.getElementById(id);}
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 
+  /* 날마다 사본 일곱 벌 (2026-12-10 · 점검 english-8).
+     이 기록은 이 브라우저에만 있고 시트에 사본이 없다 - 깨지면 잃는다. 보호는 손 내보내기뿐이었다.
+     영어 과정 앱(eng2p 02_store.js)이 이미 쓰는 방식을 옮긴다: 그날 처음 저장할 때 덮기 전 판을
+     prism_records_v1.bak.<날짜> 로 남기고 일곱 벌만 둔다. 본 기록이 깨져 읽히지 않으면 가장 최근
+     사본으로 읽고, «저장 기록» 머리에 그렇다고 말한다. */
+  var BAK=KEY+'.bak.', BAK_KEEP=7;
+  function ymd(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+  function bakList(){var out=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf(BAK)===0)out.push(k);}}catch(e){}return out.sort();}
+  function bakKeep(){var l=bakList();while(l.length>BAK_KEEP){try{localStorage.removeItem(l.shift());}catch(e){break;}}}
+  function bakToday(){
+    try{var k=BAK+ymd();if(localStorage.getItem(k)==null){var cur=localStorage.getItem(KEY);
+      if(cur&&Array.isArray(JSON.parse(cur)))localStorage.setItem(k,cur);}}catch(e){}
+    bakKeep();
+  }
+  window.prismRecordsBackups=function(){return bakList();};
   function load(){
-    try{ var raw=localStorage.getItem(KEY); var a=raw?JSON.parse(raw):[]; return Array.isArray(a)?a:[]; }catch(e){ return []; }
+    try{ var raw=localStorage.getItem(KEY); var a=raw?JSON.parse(raw):[]; return Array.isArray(a)?a:[]; }
+    catch(e){
+      var l=bakList();
+      for(var i=l.length-1;i>=0;i--){ try{ var b=JSON.parse(localStorage.getItem(l[i])); if(Array.isArray(b)){ window.__prismRestoredFrom=l[i].slice(BAK.length); return b; } }catch(e2){} }
+      return [];
+    }
   }
   function save(list){
-    try{ localStorage.setItem(KEY, JSON.stringify(list)); return true; }catch(e){ console.warn('[store] save fail',e); return false; }
+    bakToday();
+    var body=JSON.stringify(list);
+    try{ localStorage.setItem(KEY, body); return true; }
+    catch(e){
+      /* 자리가 모자라면 가장 오래된 사본부터 하나씩 비우고 다시 쓴다 */
+      var l=bakList();
+      while(l.length){ try{ localStorage.removeItem(l.shift()); localStorage.setItem(KEY, body); return true; }catch(e2){} }
+      console.warn('[store] save fail',e); return false;
+    }
   }
 
   // 12극 점수 계산 (답안 → 극별 평균*20). questions 전역의 pole 사용.
@@ -7086,10 +7114,11 @@ html.prismAdmin #prismAdminFab{display:block}
     var f=($('prFilter')&&$('prFilter').value||'').trim().toLowerCase();
     if(f) list=list.filter(function(r){return (r.name||'').toLowerCase().indexOf(f)>=0;});
     var total=load().length, lowN=load().filter(function(r){return r.qc&&r.qc.level==='low';}).length;
-    $('prStat').innerHTML='총 <b>'+total+'</b>명 · 신뢰도 낮음 <b>'+lowN+'</b>명';
+    $('prStat').innerHTML='총 <b>'+total+'</b>명 · 신뢰도 낮음 <b>'+lowN+'</b>명 · 날마다 사본 <b>'+bakList().length+'</b>벌';
     /* 이 기록은 이 브라우저에만 있다. 학생도 쓰는 기기라면 남의 이름·답이 보인다(security-8). */
     var pend=(typeof window.prismPendingList==='function')?window.prismPendingList():[];
-    var head=(total?'<div class="prDeviceWarn">이 기기에 <b>'+total+'</b>명의 기록(이름·96문항 답·점수)이 있습니다. 학생도 쓰는 기기라면 내보낸 뒤 지우세요. <button class="prBtn go" type="button" onclick="prismRecordsExportAndClear()">내보내고 지우기</button></div>':'')
+    var head=(window.__prismRestoredFrom?'<div class="prDeviceWarn">⚠ 저장된 기록이 깨져 읽히지 않아 <b>'+esc(window.__prismRestoredFrom)+'</b> 사본으로 보여 주고 있습니다. 지금 «백업(JSON)» 으로 내려받아 두세요.</div>':'')
+      +(total?'<div class="prDeviceWarn">이 기기에 <b>'+total+'</b>명의 기록(이름·96문항 답·점수)이 있습니다. 학생도 쓰는 기기라면 내보낸 뒤 지우세요. <button class="prBtn go" type="button" onclick="prismRecordsExportAndClear()">내보내고 지우기</button></div>':'')
       +(pend.length?'<div class="prDeviceWarn">시트에 닿았는지 확인 못 한 제출 <b>'+pend.length+'</b>건'+(pend.filter(function(x){return x.gaveUp;}).length?(' (세 번 보내도 안 닿음 '+pend.filter(function(x){return x.gaveUp;}).length+'건)'):'')+'이 이 기기에 남아 있습니다. <button class="prBtn" type="button" onclick="prismRecordsResend(this)">지금 다시 보내기</button></div>':'');
     if(!list.length){
       $('prismRecordsBody').innerHTML=head+'<div class="prEmpty">'+(total? '검색 결과가 없습니다.' : '저장된 기록이 없습니다.\n관리자 입력으로 리포트를 생성하면 자동으로 저장됩니다.')+'</div>';
