@@ -886,6 +886,10 @@ h1{font-size:clamp(43px,7vw,82px);line-height:.96;letter-spacing:-.075em;margin:
 .s64light .s64deepPair{background:#f0fbfe;border-color:#cfeaf3;color:#22516a}
 @media print{.s64deepPair{background:#fff!important;border-color:#e3e8f0!important;color:#222!important}.s64deepLead,.s64deepAdd{color:#444!important}}
 #demoBtn[hidden]{display:none!important}
+.prismSendFail{margin:0 0 14px;padding:13px 16px;border-radius:14px;border:1px solid #ff9aa5;background:#3a1218;color:#ffe3e6;font-size:14px;line-height:1.65}
+.prismSendFail .btn{margin:8px 8px 0 0}
+.prismSendOk{margin:0 0 14px;padding:11px 16px;border-radius:14px;border:1px solid rgba(119,255,214,.5);background:rgba(119,255,214,.12);color:inherit;font-size:14px}
+@media print{.prismSendFail,.prismSendOk{display:none!important}}
 </style>
 </head>
 <body>
@@ -3389,27 +3393,126 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
   function removeAdminUi(){
     ['adminSubmitNotice','adminSubmitPanel'].forEach(id=>{const el=$(id);if(el)el.remove();});
   }
-  function markSubmitted(payload){
-    localStorage.setItem(SUBMITTED_PREFIX+payload.resultFingerprint,JSON.stringify({submitId:payload.submitId,requestedAt:nowIso(),studentName:payload.studentName,typeName:payload.typeName}));
+  /* ── 보내기 · 닿았는지 읽기 · 못 닿은 것 다시 보내기 (2026-12-10 · prism-2) ─────────
+     예전에는 mode:'no-cors' 라 서버 대답을 못 읽었다. 요청이 끝나기만 하면 «보낸 것» 으로
+     적었고, 서버가 500 을 줘도, 구글 로그인 화면이 와도 같았다. 끊기면 콘솔 경고뿐이고
+     다시 보내는 길도, 학생에게 알리는 말도 없었다.
+     이제 · 보내기 전에 이 기기에 적어 둔다(study64_submit_pending_v1)
+           · 대답을 읽는다. 서버가 JSON 으로 답하면(형제 창구 exam·DT·KMChC 가 다 그렇다)
+             {ok:true} 일 때만 «닿았다» 로 본다. 500 · HTML(로그인·오류 쪽) · {ok:false} ·
+             끊김 · 15초 무응답은 «못 닿았다» 로 본다
+           · 못 닿았으면 학생 화면에 그렇다고 말하고, 결과 링크를 선생님께 보내게 한다
+           · 다음에 이 화면을 열면 세 번까지 다시 보낸다. 같은 제출은 submitId 가 같다
+     ⚠ 서버가 대답을 읽을 수 없는 꼴(CORS 머리 없음)로 돌려주면 닿았어도 «못 닿았다»
+       로 보고 다시 보낸다 - 시트에 같은 submitId 줄이 둘 생길 수 있다. 조용히 잃는
+       것보다 낫다. 서버 코드(.gs)는 이 저장소에 없어 확인하지 못했다(README). */
+  const PEND_KEY='study64_submit_pending_v1', PEND_MAX=3, PEND_TTL=30*864e5, SEND_WAIT=15000;
+  const inFlight={};
+  function pendAll(){try{const a=JSON.parse(localStorage.getItem(PEND_KEY)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.p&&x.p.submitId):[]}catch(e){return []}}
+  function pendSave(a){
+    try{
+      if(a.length>20){ /* 넘치면 «세 번 보내 보고 포기한 것» 부터, 그다음 오래된 것부터 버린다 */
+        a=a.slice().sort((x,y)=>((x.n>=PEND_MAX)-(y.n>=PEND_MAX))||((y.t||0)-(x.t||0))).slice(0,20);
+      }
+      if(a.length)localStorage.setItem(PEND_KEY,JSON.stringify(a)); else localStorage.removeItem(PEND_KEY);
+    }catch(e){}
+  }
+  function pendAdd(payload){const a=pendAll().filter(x=>x.p.submitId!==payload.submitId);a.push({p:payload,t:Date.now(),n:0,last:''});pendSave(a);}
+  function pendDrop(id){pendSave(pendAll().filter(x=>x.p.submitId!==id));}
+  function pendNote(id,why,bump){const a=pendAll();a.forEach(x=>{if(x.p.submitId===id){if(bump)x.n=(x.n||0)+1;x.last=why;x.at=Date.now();}});pendSave(a);}
+  function markSubmitted(payload,status){
+    try{localStorage.setItem(SUBMITTED_PREFIX+payload.resultFingerprint,JSON.stringify({submitId:payload.submitId,requestedAt:nowIso(),status:status||'pending',typeName:payload.typeName}));}catch(e){}
   }
   function alreadySubmitted(payload){return !!localStorage.getItem(SUBMITTED_PREFIX+payload.resultFingerprint)}
+  function classify(status,text){
+    if(status<200||status>=300)return 'http'+status;
+    const t=String(text||'').trim();
+    if(/^</.test(t))return 'html';
+    try{const j=JSON.parse(t);if(j&&j.ok===false)return 'server:'+String(j.error||'').slice(0,40);}catch(e){}
+    return 'ok';
+  }
+  function whyText(why){
+    why=String(why||'');
+    if(why==='offline')return '인터넷에 연결되어 있지 않습니다';
+    if(why==='timeout')return '서버가 15초 동안 대답하지 않았습니다';
+    if(why==='html')return '서버가 저장 대신 다른 화면(로그인 등)을 돌려주었습니다';
+    if(/^http/.test(why))return '서버 오류('+why.slice(4)+')';
+    if(/^server:/.test(why))return '서버가 저장을 거절했습니다';
+    if(why==='no-fetch')return '이 브라우저가 보내기를 지원하지 않습니다';
+    return '연결이 끊겼습니다';
+  }
+  /* 한 번 보낸다. 'ok' 아니면 못 닿은 까닭. 15초를 넘겨 늦게 닿으면 onLate 로 알린다. */
+  function postOnce(payload,onLate){
+    if(typeof fetch!=='function')return Promise.resolve('no-fetch');
+    return new Promise(resolve=>{
+      let done=false;
+      const fin=v=>{if(done){if(typeof onLate==='function')onLate(v);return;}done=true;resolve(v);};
+      const timer=setTimeout(()=>{if(!done){done=true;resolve('timeout');}},SEND_WAIT);
+      try{
+        fetch(ADMIN_WEB_APP_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload),keepalive:true,redirect:'follow',cache:'no-store'})
+          .then(res=>res.text().then(t=>classify(res.status,t),()=>classify(res.status,'')))
+          .then(v=>{clearTimeout(timer);fin(v);})
+          .catch(()=>{clearTimeout(timer);fin(navigator.onLine===false?'offline':'network');});
+      }catch(e){clearTimeout(timer);fin('network');}
+    });
+  }
+  function settle(payload,v){
+    if(v==='ok'){pendDrop(payload.submitId);markSubmitted(payload,'confirmed');sendNotice(payload,'ok');return true;}
+    pendNote(payload.submitId,v,false);sendNotice(payload,v);return false;
+  }
+  /* 학생 화면에 «못 닿았다» 를 말한다. 리포트 맨 위, 결과 링크 복사 단추와 함께. */
+  function sendNotice(payload,v){
+    try{
+      const host=$('myCleanReport'); if(!host)return;
+      let box=$('prismSendNotice');
+      if(v==='ok'){ if(box){box.className='prismSendOk';box.textContent='✓ 결과가 선생님께 전달되었습니다.';setTimeout(()=>{try{box.remove()}catch(e){}},4000);} return; }
+      if(!box){box=document.createElement('div');box.id='prismSendNotice';host.insertBefore(box,host.firstChild);}
+      box.className='prismSendFail'; box.setAttribute('role','alert');
+      box.innerHTML='<b>결과가 아직 선생님께 전달되지 않았습니다.</b> <span class="why"></span><br>아래 «결과 링크 복사» 를 눌러 선생님께 카카오톡·문자로 보내 주세요. 이 화면을 다시 열면 자동으로 한 번 더 보냅니다. ';
+      box.querySelector('.why').textContent='('+whyText(v)+')';
+      const again=document.createElement('button');again.type='button';again.className='btn secondary';again.textContent='다시 보내기';
+      again.onclick=()=>{again.disabled=true;again.textContent='보내는 중…';sendPayload(payload,true,ok=>{if(!ok){again.disabled=false;again.textContent='다시 보내기';}});};
+      const copy=document.createElement('button');copy.type='button';copy.className='btn';copy.textContent='결과 링크 복사';
+      copy.onclick=function(){try{window.s64copyLink(copy)}catch(e){}};
+      box.appendChild(again);box.appendChild(copy);
+    }catch(e){}
+  }
   async function sendPayload(payload,manual,onDone){
-    if(!payload||submitting)return;
+    if(!payload)return;
     if(payload.demo){ if(typeof onDone==='function') onDone(false,'demo'); return; }   /* 데모 표시가 붙은 것은 어떤 길로도 안 보낸다 */
     if(!manual&&alreadySubmitted(payload)){ if(typeof onDone==='function') onDone(true,'dup'); return; }
-    submitting=true;
+    if(inFlight[payload.submitId])return;
+    inFlight[payload.submitId]=1; submitting=true;
     try{
-      await fetch(ADMIN_WEB_APP_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload),keepalive:true});
-      markSubmitted(payload);
-      if(typeof onDone==='function') onDone(true,'sent');
-    }catch(e){
-      console.warn('[admin submit failed]',e);
-      if(typeof onDone==='function') onDone(false,'error');
+      pendAdd(payload); markSubmitted(payload,'pending');
+      const v=await postOnce(payload,late=>{if(late==='ok')settle(payload,'ok');});
+      const ok=settle(payload,v);
+      if(!ok)console.warn('[admin submit] 못 닿았다:',v);
+      if(typeof onDone==='function') onDone(ok,v);
     }finally{
-      submitting=false;
+      delete inFlight[payload.submitId]; submitting=false;
       removeAdminUi();
     }
   }
+  /* 이 화면을 열 때 못 닿은 것을 다시 보낸다. 보내기 전에 횟수부터 올려 적는다
+     (보내는 사이 새 제출이 들어와도 그 항목만 고쳐 적어 서로 덮지 않게). */
+  async function pendFlush(){
+    const now=Date.now();
+    pendSave(pendAll().filter(x=>now-(x.t||0)<PEND_TTL));
+    const ids=pendAll().filter(x=>(x.n||0)<PEND_MAX).map(x=>x.p.submitId);
+    let ok=0;
+    for(const id of ids){
+      if(inFlight[id])continue;
+      const it=pendAll().find(x=>x.p.submitId===id); if(!it||(it.n||0)>=PEND_MAX)continue;
+      pendNote(id,'retry',true); inFlight[id]=1;
+      try{ const v=await postOnce(it.p,late=>{if(late==='ok'){pendDrop(id);markSubmitted(it.p,'confirmed');}});
+        if(v==='ok'){pendDrop(id);markSubmitted(it.p,'confirmed');ok++;} else pendNote(id,v,false);
+      }finally{delete inFlight[id];}
+    }
+    return ok;
+  }
+  window.prismPendingList=function(){return pendAll().map(x=>({submitId:x.p.submitId,name:x.p.studentName,t:x.t,n:x.n||0,last:x.last||'',gaveUp:(x.n||0)>=PEND_MAX}));};
+  window.prismPendingFlush=function(all){ if(all){const a=pendAll();a.forEach(x=>{x.n=0;});pendSave(a);} return pendFlush(); };
   window.adminSubmitNow=function(manual){sendPayload(lastAdminPayload,!!manual)};
   window.adminCopySubmitPayload=function(){
     if(!lastAdminPayload)return;
@@ -3432,7 +3535,7 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
         var __doSubmit=function(){
           removeAdminUi();
           lastAdminPayload=buildAdminPayload(results,code,baseCode,modeCode,base,mode);
-          const submitTask=()=>sendPayload(lastAdminPayload,false,function(ok){ try{ if(typeof window.__prismSendDone==='function') window.__prismSendDone(ok); }catch(e){} });
+          const submitTask=()=>sendPayload(lastAdminPayload,false,function(ok,why){ try{ if(typeof window.__prismSendDone==='function') window.__prismSendDone(ok,why); }catch(e){} });
           if(__fast){ submitTask(); }
           else if('requestIdleCallback' in window){requestIdleCallback(submitTask,{timeout:3000});}
           else{setTimeout(submitTask,900);}
@@ -3454,7 +3557,26 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
       }
     },1200);
   }
-  function init(){removeAdminUi();wrapReport();installOverlayWatchdog();document.querySelectorAll('button').forEach(btn=>{if(!btn.getAttribute('type'))btn.setAttribute('type','button')});}
+  /* 지난번에 못 닿은 것이 남아 있으면 조용히 다시 보낸다. 세 번 보내도 안 닿은 것이 늘었을 때만
+     대문에 한 줄 남긴다(이름은 적지 않는다 - 공용 기기에서 남의 이름이 보이면 안 된다). */
+  function flushOnOpen(){
+    if(window.__ADMIN_RESTORE_MODE__||window.__S64_FROM_LINK__)return;
+    if(!pendAll().length)return;
+    pendFlush().then(()=>{
+      const stuck=pendAll().filter(x=>(x.n||0)>=PEND_MAX).length;
+      let told=0;try{told=+localStorage.getItem('study64_submit_stucktold_v1')||0;}catch(e){}
+      if(stuck>told){
+        try{
+          const hero=$('hero'); if(!hero||$('prismStuckNotice'))return;
+          const d=document.createElement('div'); d.id='prismStuckNotice'; d.className='prismSendFail'; d.setAttribute('role','alert');
+          d.textContent='이 기기에서 낸 검사 결과 가운데 '+stuck+'건이 선생님께 전달되었는지 확인되지 않았습니다. 선생님께 알려 주세요.';
+          hero.parentNode.insertBefore(d,hero);
+        }catch(e){}
+      }
+      try{localStorage.setItem('study64_submit_stucktold_v1',String(stuck));}catch(e){}
+    });
+  }
+  function init(){removeAdminUi();wrapReport();installOverlayWatchdog();document.querySelectorAll('button').forEach(btn=>{if(!btn.getAttribute('type'))btn.setAttribute('type','button')});setTimeout(flushOnOpen,1500);}
   if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',init)}else{init()}
 })();
 </script>
@@ -6382,13 +6504,14 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     if(nameEl) nameEl.focus();
   };
 
-  function showBatchToast(txt){
+  function showBatchToast(txt,bad){
     var t=$('paeBatchToast');
     if(!t){ t=document.createElement('div'); t.id='paeBatchToast';
       t.style.cssText='position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:100010;background:rgba(12,30,24,.96);border:1px solid rgba(119,255,214,.5);color:#aef7e0;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:800;box-shadow:0 6px 22px rgba(0,0,0,.4);opacity:0;transition:opacity .2s';
       document.body.appendChild(t); }
-    t.textContent='✓ '+txt; t.style.opacity='1';
-    clearTimeout(t.__h); t.__h=setTimeout(function(){ t.style.opacity='0'; },1600);
+    t.textContent=(bad?'⚠ ':'✓ ')+txt; t.style.opacity='1';
+    t.style.borderColor=bad?'#ff9aa5':'rgba(119,255,214,.5)'; t.style.color=bad?'#ffe3e6':'#aef7e0'; t.style.background=bad?'rgba(58,18,24,.97)':'rgba(12,30,24,.96)';
+    clearTimeout(t.__h); t.__h=setTimeout(function(){ t.style.opacity='0'; },bad?6000:1600);
   }
 
   window.prismAdminRun=function(){
@@ -6418,13 +6541,17 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
       try{ var ne=$('paeName'); if(ne){ ne.value=''; ne.focus(); } }catch(e){}
       if(runBtn){ runBtn.textContent='리포트 생성 · 저장'; }
       // 저장 완료 안내
-      var msg = okSend ? ('저장 완료: '+nm) : ('저장 시도함: '+nm+' (네트워크 확인)');
-      try{ if(typeof showBatchToast==='function'){ showBatchToast(msg); } else { alert(msg); } }catch(e){ alert(msg); }
+      /* 예전에는 4초가 지나면 무조건 «저장 완료» 였다(prism-2). 이제 시트가 대답한 대로 말한다. */
+      var msg = okSend==='dup' ? ('같은 이름·같은 답은 이미 보냈습니다: '+nm)
+              : okSend===true ? ('저장 완료(시트 확인): '+nm)
+              : okSend===null ? ('시트 확인 못 함: '+nm+' · 이 기기에 남겨 두고 다음에 다시 보냅니다')
+              : ('시트 저장 실패: '+nm+' · 이 기기에 남겨 두고 다음에 다시 보냅니다');
+      try{ if(typeof showBatchToast==='function'){ showBatchToast(msg, okSend!==true&&okSend!=='dup'); } else { alert(msg); } }catch(e){ alert(msg); }
     };
     // sendPayload 완료 콜백으로 저장 완료 표시. 안전장치로 최대 4초 후 강제 마무리.
-    try{ window.__prismSendDone = function(ok){ finish(ok); }; }catch(e){}
+    try{ window.__prismSendDone = function(ok,why){ finish(why==='dup'?'dup':!!ok); }; }catch(e){}
     try{ window.__prismAdminFastSend = true; }catch(e){}
-    setTimeout(function(){ finish(true); }, 4000);
+    setTimeout(function(){ finish(null); }, 16000);   /* 서버가 15초 안에 대답하지 않으면 «확인 못 함» */
 
     try{
       if(typeof window.buildResultPayload==='function' && typeof window.renderReport==='function'){

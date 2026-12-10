@@ -175,6 +175,86 @@ scene('데모 결과 보기', async (browser) => {
   await ctx.close();
 });
 
+/* 96문항을 다 답하고 «결과 분석하기» 까지 */
+async function finishTest(p, name) {
+  await answerSome(p, name, 96, true);
+  await p.evaluate(() => window.calculateResult());
+  await p.waitForTimeout(6500);
+}
+const pending = p => p.evaluate(() => {
+  try { return JSON.parse(localStorage.getItem('study64_submit_pending_v1') || '[]'); } catch (e) { return []; }
+});
+
+/* ── prism-2 · 전송이 실패하면 학생이 알고, 다음에 다시 보낸다 ─────── */
+scene('결과 전송 실패 · 다시 보내기', async (browser) => {
+  for (const [way, label, extra] of [
+    ['ok', '정상(JSON ok)', 0],
+    ['error', '서버 500', 0],
+    ['login', '로그인 화면(200 HTML)', 0],
+    ['dead', '끊김', 0],
+    ['hang', '대답 없음', 16000],
+  ]) {
+    const ctx = await browser.newContext({ serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    const sent = [];
+    let now = way;
+    await gate(p, () => now, sent);
+    p.on('pageerror', () => {});
+    p.on('dialog', d => d.accept());
+    await p.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(500);
+    await finishTest(p, '가나중');
+    if (extra) await p.waitForTimeout(extra);
+    const q = await pending(p);
+    const box = await p.evaluate(() => { const b = document.getElementById('prismSendNotice');
+      return b && b.className === 'prismSendFail' ? b.innerText : ''; });
+    if (way === 'ok') {
+      chk(`${label} · 1건 보내고, 대기열이 빈다`, sent.length === 1 && q.length === 0, `(보냄 ${sent.length} · 대기 ${q.length})`);
+      chk(`${label} · 실패 안내가 안 뜬다`, !box);
+      await ctx.close(); continue;
+    }
+    chk(`${label} · 학생 화면에 «전달되지 않았습니다» 가 뜬다`, /전달되지 않았습니다/.test(box), box ? '' : '(안내 없음)');
+    chk(`${label} · 결과 링크 복사 단추가 같이 있다`, /결과 링크 복사/.test(box));
+    chk(`${label} · 못 닿은 제출이 이 기기에 남는다`, q.length === 1 && q[0].p && q[0].p.studentName === '가나중',
+        `(대기 ${q.length}건)`);
+    /* 창구가 살아난 뒤 다시 열면 보내고 대기열을 비운다 */
+    now = 'ok'; const before = sent.length;
+    await p.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3500);
+    const q2 = await pending(p);
+    chk(`${label} · 다시 열면 한 번 더 보내고 대기열이 빈다`, sent.length === before + 1 && q2.length === 0,
+        `(다시 보냄 ${sent.length - before} · 대기 ${q2.length})`);
+    await ctx.close();
+  }
+});
+
+/* ── prism-2 · 관리자 수기 입력이 «저장 완료» 를 함부로 말하지 않는다 ── */
+scene('관리자 수기 입력 저장 안내', async (browser) => {
+  for (const [way, want, label] of [['ok', /저장 완료\(시트 확인\)/, '정상'],
+                                     ['error', /⚠ 시트 저장 실패/, '서버 500']]) {
+    const ctx = await browser.newContext({ serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    const sent = [];
+    await gate(p, way, sent);
+    p.on('pageerror', () => {});
+    p.on('dialog', d => d.accept());
+    await p.goto(BASE + 'index.html?admin=1', { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(900);
+    await p.evaluate(() => {
+      document.getElementById('paeName').value = '테스트을';
+      for (let q = 1; q <= 96; q++) window.prismAdminPick(q, ((q * 3) % 5) + 1);
+      window.prismAdminRun();
+    });
+    let toast = '';
+    for (let i = 0; i < 20 && !toast; i++) {
+      await p.waitForTimeout(300);
+      toast = await p.evaluate(() => { const t = document.getElementById('paeBatchToast'); return t ? t.textContent : ''; });
+    }
+    chk(`${label} · 안내가 시트 대답과 맞다`, want.test(toast), `(«${toast}»)`);
+    await ctx.close();
+  }
+});
+
 (async () => {
   const srv = spawn(process.execPath, ['-e', `
     const http=require('http'),fs=require('fs'),p=require('path');
