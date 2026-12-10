@@ -394,6 +394,61 @@ scene('휴대폰 화면', async (browser) => {
   await ctx.close();
 });
 
+/* ── prism-8 · 결과 링크는 어느 기기에서 열어도 같은 신뢰도 · 앱 안 브라우저 PDF ── */
+scene('결과 링크 · 신뢰도 · PDF', async (browser) => {
+  /* 기기 A: 전부 4로 답해 «응답 신뢰도 낮음» 이 나오는 결과를 내고 링크를 만든다 */
+  const a = await browser.newContext({ serviceWorkers: 'block' });
+  const pa = await a.newPage();
+  await gate(pa, 'ok', []);
+  pa.on('pageerror', () => {});
+  await pa.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded' });
+  await pa.waitForTimeout(500);
+  await answerSome(pa, '테스트갑', 96, false);
+  await pa.evaluate(() => window.calculateResult());
+  await pa.waitForTimeout(6500);
+  const own = await pa.evaluate(() => ({ t: (window.__S64TRUST__ || {}).title, link: window.s64linkUrl() }));
+  await a.close();
+  chk('기기 A 에서 신뢰도를 잰다', !!own.t, `(«${own.t}»)`);
+  const hash = own.link.slice(own.link.indexOf('#'));
+  const trustOn = async (seed) => {
+    const c = await browser.newContext({ serviceWorkers: 'block' });
+    const p = await c.newPage();
+    const sent = [];
+    await gate(p, 'ok', sent);
+    p.on('pageerror', () => {});
+    if (seed) await p.addInitScript(() => { const x = {}; for (let q = 1; q <= 96; q++) x[q] = (q % 5) + 1;
+      localStorage.setItem('studyPatternAnswers', JSON.stringify(x)); });
+    await p.goto(BASE + 'index.html' + hash, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(2600);
+    const r = await p.evaluate(() => ({ t: (window.__S64TRUST__ || {}).title,
+      hero: getComputedStyle(document.getElementById('hero')).display, test: getComputedStyle(document.getElementById('testArea')).display }));
+    await c.close();
+    return Object.assign(r, { sent: sent.length });
+  };
+  const b = await trustOn(false), c = await trustOn(true);
+  chk('빈 기기에서 열어도 같은 신뢰도', b.t === own.t, `(«${b.t}»)`);
+  chk('다른 답이 남은 기기에서 열어도 같은 신뢰도', c.t === own.t, `(«${c.t}»)`);
+  chk('링크로 열면 검사 대문이 안 보인다', b.hero === 'none' && b.test === 'none', `(대문 ${b.hero})`);
+  chk('링크로 열면 다시 보내지 않는다', b.sent === 0 && c.sent === 0);
+
+  /* 카카오톡 안 브라우저: 인쇄 대신 안내 */
+  const k = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 800 },
+    userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-S901N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0 Mobile Safari/537.36 KAKAOTALK 10.4.5' });
+  const pk = await k.newPage();
+  await gate(pk, 'ok', []);
+  pk.on('pageerror', () => {});
+  await pk.addInitScript(() => { window.__printed = 0; window.print = () => { window.__printed++; }; });
+  await pk.goto(BASE + 'index.html' + hash, { waitUntil: 'domcontentloaded' });
+  await pk.waitForTimeout(2600);
+  await pk.evaluate(() => window.s64print('full'));
+  await pk.waitForTimeout(300);
+  const ki = await pk.evaluate(() => ({ box: (document.getElementById('s64inapp') || {}).innerText || '', printed: window.__printed }));
+  chk('카카오톡 안에서 «PDF 저장» 을 누르면 까닭과 «다른 브라우저로 열기» 가 뜬다', /카카오톡/.test(ki.box) && /다른 브라우저로 열기/.test(ki.box) && /결과 링크 복사/.test(ki.box),
+      `(«${ki.box.replace(/\s+/g, ' ').slice(0, 50)}»)`);
+  chk('카카오톡 안에서는 막힌 인쇄 창을 부르지 않는다', ki.printed === 0);
+  await k.close();
+});
+
 (async () => {
   const srv = spawn(process.execPath, ['-e', `
     const http=require('http'),fs=require('fs'),p=require('path');

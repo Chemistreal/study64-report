@@ -1417,6 +1417,9 @@ function __trustCheckAggregate(r){const vals=Object.values(r).flatMap(x=>[x.left
 /* A-2단계: 원답안 기반 응답품질을 trustCheck에 통합 (집계로는 못 보는 직진/극단/모순 탐지) */
 function trustCheck(r){
   var agg=__trustCheckAggregate(r);
+  /* 결과 링크로 연 리포트(prism-8): 링크에 실린 신뢰도를 쓰고, 없으면(옛 링크) 점수만으로 잰다.
+     이 기기에 남은 답은 링크 주인의 답이 아니다. */
+  if(window.__S64_FROM_LINK__) return window.__S64_LINK_TRUST__||agg;
   try{
     var ans=(typeof window.answers!=='undefined'&&window.answers)?window.answers:null;
     if(!ans){ try{ans=JSON.parse(localStorage.getItem('studyPatternAnswers'));}catch(e){} }
@@ -4153,7 +4156,7 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     if(!results)return;
     ensureStyle();
     const name=getName(); const av=avgScore(results); const tier=tierFor(av); const weak=weakAxis(results); const strong=strongAxis(results); const s=strategySet(tier,weak,strong,name);
-    var __cfNote='';try{if(window.InterpEngine&&window.InterpContent){var __ans=null;try{__ans=JSON.parse(localStorage.getItem('studyPatternAnswers')||'null');}catch(e){}var __conf=window.InterpEngine.interpret(results,__ans).response.confidence;if(__conf==='low'||__conf==='moderate'){__cfNote='<div class="nextTierCaveat" style="margin:12px 0;padding:12px 15px;border-radius:14px;background:rgba(255,196,0,.12);border:1px solid rgba(255,196,0,.45);color:#ffd98a;font-size:13.5px;line-height:1.7"><b>⚠ 응답 신뢰도 참고</b> '+window.InterpContent.CONFIDENCE_COPY[__conf]+'</div>';}}}catch(e){console.warn('등급 신뢰도 경고 실패',e);}
+    var __cfNote='';try{if(window.InterpEngine&&window.InterpContent){var __ans=null;try{__ans=window.__S64_FROM_LINK__?null:JSON.parse(localStorage.getItem('studyPatternAnswers')||'null');}catch(e){}var __conf=window.InterpEngine.interpret(results,__ans).response.confidence;if(__conf==='low'||__conf==='moderate'){__cfNote='<div class="nextTierCaveat" style="margin:12px 0;padding:12px 15px;border-radius:14px;background:rgba(255,196,0,.12);border:1px solid rgba(255,196,0,.45);color:#ffd98a;font-size:13.5px;line-height:1.7"><b>⚠ 응답 신뢰도 참고</b> '+window.InterpContent.CONFIDENCE_COPY[__conf]+'</div>';}}}catch(e){console.warn('등급 신뢰도 경고 실패',e);}
     const html=`<section id="finalNextTierStrategy" class="nextTierStrategyFinal">
       <div class="kicker">NEXT TIER STRATEGY · 5단계 권역별 맞춤 해설</div>
       <h2><span>${esc(tier.title||s.title||tier.label+" 전략")}</span></h2>
@@ -6118,8 +6121,31 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
   window.s64setGoal=function(g){S64GOAL=g;try{var ti=document.getElementById('s64TrackInner');if(ti){ti.innerHTML=buildTrackArea(RESULTS);applyTone(ti,CURREF);}var si=document.getElementById('s64SummaryInner');if(si){si.innerHTML=buildSummaryInner(RESULTS);applyTone(si,CURREF);}var pi=document.getElementById('s64PlanInner');if(pi){pi.innerHTML=buildPlan(RESULTS);applyTone(pi,CURREF);}}catch(e){}};
   window.s64toggleCard=function(el){try{var c=el.parentElement;while(c&&!(c.className&&c.className.indexOf('eliteTrackCard')>=0))c=c.parentElement;if(c)c.classList.toggle('open');}catch(e){}};
   window.s64theme=function(){try{document.getElementById('myCleanReport').classList.toggle('s64light');}catch(e){}};
-  window.s64print=function(mode){try{var r=document.getElementById('myCleanReport');if(mode==='1p')r.classList.add('s64print1p');else r.classList.remove('s64print1p');setTimeout(function(){window.print();setTimeout(function(){r.classList.remove('s64print1p');},300);},60);}catch(e){window.print();}};
-  function s64link(){var obj={v:1,n:CURNAME,c:CURCODE,b:CURBASE,m:CURMODE,r:AX.map(function(a){return [RESULTS[a].left,RESULTS[a].right];})};var b64=btoa(unescape(encodeURIComponent(JSON.stringify(obj))));return location.origin+location.pathname+'#s64='+encodeURIComponent(b64);}
+  /* 앱 안 브라우저(카카오톡·네이버·인스타그램 등)는 인쇄를 막아 두어 «PDF 저장» 을 눌러도 아무 일이
+     없다(KMChC kmpdf.js 머리말의 학생·학부모 신고, prism-8). 거기서는 누르면 까닭을 말하고
+     «다른 브라우저로 열기» 와 «결과 링크 복사» 를 내민다. 파일로 바로 만드는 길(KMChC kmpdf.js ·
+     바깥 라이브러리 둘을 받는다)은 선생님이 정할 칸이다. */
+  function s64inApp(){var u=navigator.userAgent||'';return /KAKAOTALK|NAVER\(inapp|DaumApps|Instagram|FBAN|FBAV|Line\/|everytimeApp|BAND\/|; wv\)/i.test(u);}
+  function s64inAppBox(){
+    var old=document.getElementById('s64inapp');if(old)old.remove();
+    var u=navigator.userAgent||'',url=window.s64linkUrl(),kakao=/KAKAOTALK/i.test(u),android=/Android/i.test(u);
+    var d=document.createElement('div');d.id='s64inapp';d.setAttribute('role','dialog');d.setAttribute('aria-label','PDF 저장 안내');
+    d.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:100020;padding:16px;border-radius:16px;background:#101826;color:#f4f8ff;border:1px solid rgba(119,255,214,.5);box-shadow:0 18px 50px rgba(0,0,0,.5);font-size:14px;line-height:1.6';
+    var t=document.createElement('p');t.style.margin='0 0 10px';
+    t.textContent=(kakao?'카카오톡':'이 앱')+' 안의 브라우저는 인쇄·PDF 저장을 막아 두었습니다. 크롬이나 사파리 같은 다른 브라우저로 열면 «PDF 저장» 이 됩니다.'+((!kakao&&!android)?' 오른쪽 위 ⋯ 메뉴에서 «Safari로 열기» 또는 «다른 브라우저로 열기» 를 눌러 주세요.':'');
+    d.appendChild(t);
+    function btn(txt,cls,fn){var b=document.createElement('button');b.type='button';b.className=cls;b.textContent=txt;b.style.margin='4px 6px 0 0';b.onclick=fn;d.appendChild(b);return b;}
+    if(kakao)btn('다른 브라우저로 열기','btn',function(){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(url);});
+    else if(android)btn('크롬으로 열기','btn',function(){location.href='intent://'+url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end';});
+    var cp=btn('결과 링크 복사','btn secondary',function(){window.s64copyLink(cp);});
+    btn('닫기','btn secondary',function(){d.remove();});
+    document.body.appendChild(d);
+  }
+  window.s64print=function(mode){if(s64inApp()){s64inAppBox();return;}try{var r=document.getElementById('myCleanReport');if(mode==='1p')r.classList.add('s64print1p');else r.classList.remove('s64print1p');setTimeout(function(){window.print();setTimeout(function(){r.classList.remove('s64print1p');},300);},60);}catch(e){window.print();}};
+  /* 링크에는 응답 신뢰도(t)도 싣는다(prism-8). 받는 기기에는 답이 없어서, 예전에는 그 기기에 남은
+     (남의) 답으로 다시 재거나 재지 못해 판정이 기기마다 달랐다. */
+  function s64link(){var tr=window.__S64TRUST__||{};var obj={v:1,n:CURNAME,c:CURCODE,b:CURBASE,m:CURMODE,r:AX.map(function(a){return [RESULTS[a].left,RESULTS[a].right];}),t:{g:String(tr.title||''),s:(tr.qc&&tr.qc.reliability!=null)?tr.qc.reliability:null}};var b64=btoa(unescape(encodeURIComponent(JSON.stringify(obj))));return location.origin+location.pathname+'#s64='+encodeURIComponent(b64);}
+  window.s64linkUrl=function(){try{return s64link();}catch(e){return location.href;}};
   window.s64copyLink=function(btn){try{var url=s64link();function done(){if(btn){var o=btn.textContent;btn.textContent='링크 복사됨 ✓';setTimeout(function(){btn.textContent=o;},1600);}}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(done,done);}else{var ta=document.createElement('textarea');ta.value=url;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}document.body.removeChild(ta);done();}}catch(e){}};
 
   /* ===== ⑥ 개인별 해석: 12극 점수→구간→블록 렌더 (신규, 축기반 엔진 대체) ===== */
@@ -6298,7 +6324,11 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
       var bt=(typeof baseTypes!=='undefined'&&baseTypes[bc])||'복합 학습형';
       var mt=(typeof modeTypes!=='undefined'&&modeTypes[mc])||'복합 모드';
       var nm=s64cleanName(obj.n);
-      function go(){var el=document.getElementById('studentName');if(el)el.value=nm;if(typeof window.renderReport==='function'){window.renderReport(results,code,bc,mc,bt,mt);}else{setTimeout(go,90);}}
+      var lt=obj.t&&typeof obj.t==='object'?obj.t:null;
+      if(lt){var TT={'분석 가능':1,'응답 신뢰도 낮음':1,'응답 신뢰도 보통':1,'확장 응답 경향':1,'혼합형 응답':1,'낮은 자기인식 가능성':1};var tt=String(lt.g||'');
+        if(TT[tt])window.__S64_LINK_TRUST__={title:tt,desc:'결과 링크를 만든 기기에서 잰 응답 신뢰도입니다'+((lt.s!=null&&isFinite(Number(lt.s)))?(' (응답 품질 '+s64num(lt.s)+'/100)'):'')+'.'};}
+      function hidePre(){['hero','progressBox','testArea','addonProgressPanel','warn','prismStuckNotice'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display='none';});}
+      function go(){var el=document.getElementById('studentName');if(el)el.value=nm;if(typeof window.renderReport==='function'){window.renderReport(results,code,bc,mc,bt,mt);hidePre();setTimeout(hidePre,400);try{window.scrollTo(0,0);}catch(e){}}else{setTimeout(go,90);}}
       if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else setTimeout(go,120);
     }catch(e){}
   }
