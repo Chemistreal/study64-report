@@ -5437,7 +5437,9 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
   function shaLine(pole,sc,salt){var o=POLE_SHA[pole]||{};var b=sc>=82?'hi':'mid';var a=(o[b]&&o[b].length)?o[b]:(o.hi||o.mid||[]);return a.length?pick(a,salt):'';}
   function pairLine(p1,p2,salt){var k=[p1,p2].sort().join('|');var a=PAIR_LIB[k];if(a&&a.length)return pick(a,salt);return '이 아이는 '+POLE_ESS[p1]+' 동시에 '+POLE_ESS[p2]+' 성향을 함께 지녀, 자기에게 맞는 방식이 또렷한 편입니다';}
   /* ===== 12극 연속 프로파일 인프라 (신규: 64유형 라벨 대체) ===== */
-  var BAND10={vlow:'매우 약함',low:'약함',mid:'보통',clear:'뚜렷',strong:'강함',vstrong:'매우 강함',excel:'탁월',top:'최상위',xtop:'극상위',peak:'정점'};
+  /* 세기 말. 예전 이름(탁월·최상위·극상위·정점)은 성향의 세기인데 성적 서열로 읽혔다(prism-7).
+     열 칸의 열쇠(peak 등)는 해설 문단을 고르는 데 쓰므로 그대로 두고, 보이는 말만 바꾼다. */
+  var BAND10={vlow:'아주 옅음',low:'옅음',mid:'보통',clear:'조금 뚜렷',strong:'뚜렷',vstrong:'꽤 뚜렷',excel:'아주 뚜렷',top:'아주 뚜렷',xtop:'아주 뚜렷',peak:'아주 뚜렷'};
   function bandOf10(sc){sc=Number(sc)||0;return sc>=99?'peak':sc>=97?'xtop':sc>=95?'top':sc>=90?'excel':sc>=83?'vstrong':sc>=73?'strong':sc>=62?'clear':sc>=50?'mid':sc>=35?'low':'vlow';}
   var POLE12=[];AX.forEach(function(a){POLE12.push({ax:a,side:'left',key:KEYS[a][0],name:POLE[a].L});POLE12.push({ax:a,side:'right',key:KEYS[a][1],name:POLE[a].R});});
   function poleScore12(r,p){return clamp(r[p.ax][p.side]);}
@@ -5507,13 +5509,13 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
   function buildSummaryInner(r){
     var tracks=computeTracks(r);var t=topTrack(tracks,S64GOAL);
     var yj=tracks.find(function(x){return x.id==='yeongjae';});
-    var yjLine=(S64GOAL==='auto'&&t.id!=='yeongjae'&&yj)?('<span style="display:block;margin-top:6px;font-size:12.5px;color:var(--muted);line-height:1.55">함께 보기 · 영재고 적합도 <b>'+yj.fit+'%</b>. 현재 성향은 '+esc(t.k.split(' ·')[0])+' 쪽에 더 가깝지만, 이 점수 차이는 합격 가능성의 서열이 아니라 성향의 결이 어느 쪽에 가까운지를 보여줄 뿐입니다. 영재고가 목표라면 충분히 도전할 수 있고, ⑧에서 어떤 극을 끌어올리면 좋을지 확인하세요.</span>'):'';
+    var yjLine=(S64GOAL==='auto'&&t.id!=='yeongjae'&&yj)?('<span style="display:block;margin-top:6px;font-size:12.5px;color:var(--muted);line-height:1.55">함께 보기 · 영재고 <b>'+fitBand(yj).label+'</b>. 현재 성향은 '+esc(t.k.split(' ·')[0])+' 쪽에 더 가깝지만, 이 점수 차이는 합격 가능성의 서열이 아니라 성향의 결이 어느 쪽에 가까운지를 보여줄 뿐입니다. 영재고가 목표라면 충분히 도전할 수 있고, ⑧에서 어떤 극을 끌어올리면 좋을지 확인하세요.</span>'):'';
     var js=tracks.find(function(x){return x.id==='jasago';});
-    var jsLine=(S64GOAL==='auto'&&t.id==='yeongjae'&&js)?('<span style="display:block;margin-top:6px;font-size:12.5px;color:var(--muted);line-height:1.55">함께 보기 · 전국단위 자사고 적합도 <b>'+js.fit+'%</b>. '+(Math.abs(t.fit-js.fit)<=4?'두 길의 적합도가 비슷해서, 실제 선택은 전형 전략에 따라 갈릴 수 있습니다. ⑧의 목표 토글로 두 기준선을 비교해 보세요.':'현재 성향은 영재고 쪽에 더 가깝지만, 전사고·메디컬을 병행 고려한다면 ⑧의 목표 토글로 기준선을 비교해 보세요.')+'</span>'):'';
+    var jsLine=(S64GOAL==='auto'&&t.id==='yeongjae'&&js)?('<span style="display:block;margin-top:6px;font-size:12.5px;color:var(--muted);line-height:1.55">함께 보기 · 전국단위 자사고 <b>'+fitBand(js).label+'</b>. '+(Math.abs(t.rel-js.rel)<=4?'두 길의 적합도가 비슷해서, 실제 선택은 전형 전략에 따라 갈릴 수 있습니다. ⑧의 목표 토글로 두 기준선을 비교해 보세요.':'현재 성향은 영재고 쪽에 더 가깝지만, 전사고·메디컬을 병행 고려한다면 ⑧의 목표 토글로 기준선을 비교해 보세요.')+'</span>'):'';
     var ord=AX.slice().sort(function(a,b){return vmax(r,b)-vmax(r,a);});
     var s1=imeta(r,ord[0]),wk=ord[ord.length-1];
     var c3=POLE12.map(function(p){return {p:p,sc:poleScore12(r,p)};}).sort(function(a,b){return b.sc-a.sc;});
-    var concl=pick(['한마디로, 이 아이는 ','종합하면 이 아이는 '],5)+'<b>'+esc(c3[0].p.name)+'</b>·<b>'+esc(c3[1].p.name)+'</b>·<b>'+esc(c3[2].p.name)+'</b>, 이 세 극이 또렷한 학습자이고, '+(S64GOAL==='auto'?'현재 성향상 ':'선택하신 진로 기준으로 ')+t.k+' 방향의 적합도가 '+t.fit+'%입니다.';
+    var concl=pick(['한마디로, 이 아이는 ','종합하면 이 아이는 '],5)+'<b>'+esc(c3[0].p.name)+'</b>·<b>'+esc(c3[1].p.name)+'</b>·<b>'+esc(c3[2].p.name)+'</b>, 이 세 극이 또렷한 학습자이고, '+(S64GOAL==='auto'?'현재 성향상 ':'선택하신 진로 기준으로 ')+t.k+' 방향이 «'+fitBand(t).label+'» 입니다.';
     var wkP2=weakestSupportPole(r),wsc2=poleScore12(r,wkP2);
     var wa2=poleAct(wkP2);
     var todo=(wsc2>=73)?'지금 가장 먼저 할 일: 지금은 보강이 급한 약점이 없습니다. 가장 강한 극을 한 단계 더 깊이 밀어붙이세요.':('지금 가장 먼저 할 일: <b>\u300c'+esc(wkP2.name)+'\u300d'+poleVerb(wkP2)+'</b>. '+esc(wa2.act)+' (<b>2~3주간 반복</b>)'+(wa2.note?' · '+esc(wa2.note)+'.':''));
@@ -5521,7 +5523,7 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     return '<p class="s64hope"><span class="s64hopeK">가장 큰 가능성</span>'+hope+'</p>'
       +'<div class="s64sumGrid">'
       +'<div class="s64sumItem"><span class="s64sumK">한 줄 결론</span><p>'+concl+'</p></div>'
-      +'<div class="s64sumItem"><span class="s64sumK">권장 우선 트랙</span><p><b>'+esc(t.k)+'</b> · 적합도 '+t.fit+'% ('+band(t.fit)+(trustOk(window.__S64TRUST__)?'':' · 참고용')+')'+yjLine+jsLine+'</p></div>'
+      +'<div class="s64sumItem"><span class="s64sumK">권장 우선 트랙</span><p><b>'+esc(t.k)+'</b> · <b>'+fitBand(t).label+'</b>'+(trustOk(window.__S64TRUST__)?'':' (참고용)')+'<span style="display:block;margin-top:6px;font-size:12.5px;color:var(--muted);line-height:1.55">'+esc(fitBand(t).why)+'</span>'+yjLine+jsLine+'</p></div>'
       +'<div class="s64sumItem"><span class="s64sumK">지금 할 일 1가지</span><p>'+todo+'</p></div>'
       +'</div><p class="s64sumNote">이 리포트는 합격을 예측하는 점수표가 아니라 <b>3년 성장 여정의 출발점</b>입니다. 지금의 공부 행동을 사진처럼 담은 것이고, 다음 진단에서 어떤 극이 자라는지 함께 추적합니다.</p>';
   }
@@ -5574,39 +5576,57 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
   }
 
   /* ===== 진로 트랙 (현실 우선순위 고정 + %로만, 순위 배지 없음) ===== */
+  /* 구간: 이 길이 중시하는 극들이 이 아이의 다른 극보다 6점 넘게 높으면 «잘 맞음», 6점 넘게 낮으면
+     «덜 맞음», 그 사이는 «보통». 6점은 문항 하나를 한 칸 옮기면 극 점수가 2.5점 움직이는 것을 보고
+     잡은 첫 값이다 - 선생님이 바꿀 수 있다(FIT_STEP). */
+  var FIT_STEP=6;
+  function fitBand(t){
+    var rel=Number(t&&t.rel)||0;
+    var b=rel>=FIT_STEP?{label:'잘 맞음',cls:'g-best',w:100}:rel<=-FIT_STEP?{label:'덜 맞음',cls:'g-low',w:34}:{label:'보통',cls:'g-mid',w:67};
+    var names=(t&&t.drv||[]).map(function(d){return d[0];}).join('·');
+    var d=Math.round(rel);
+    b.why='근거: 이 길이 중시하는 극('+names+')이 이 아이 자신의 12극 평균보다 '+(d>0?(d+'점 높습니다'):d<0?((-d)+'점 낮습니다'):'와 같습니다')+'. 합격 가능성이 아니라 성향의 결입니다.';
+    return b;
+  }
   function computeTracks(r){
     var U=r.understanding.left,Up=r.understanding.right,Xp=r.execution.left,As=r.autonomy.left,Ac=r.autonomy.right,Hq=r.help.left,Hs=r.help.right,Ec=r.errorStyle.left,Et=r.errorStyle.right,Mf=r.motivation.left;
     function W(parts){var f=0;parts.forEach(function(p){f+=p[0]*cred(p[1]);});return lift(f);}
     var T=[
       {id:'yeongjae',k:'영재학교(영재고)',tag:'1순위 · 최상위 이공계 영재',role:'1순위',
-       fit:W([[.30,U],[.22,Et],[.18,Hs],[.15,Mf],[.15,As]]),
+       parts:([[.30,U],[.22,Et],[.18,Hs],[.15,Mf],[.15,As]]),
        drv:[['심층이해',U,.30],['시행착오',Et,.22],['자기해결',Hs,.18],['자기주도',As,.15]],
        prep:'1차 학생기록물 → 2차 '+tip('창의적문제해결력','정해진 진도를 넘는 비정형 고난도 사고력 지필. 길게는 200분')+' 지필 → 3차 '+tip('영재성다면평가','캠프형 관찰·면접·과제수행으로 영재성을 다면 평가하는 단계')+'로 갑니다. 낯선 문제를 오래 붙들고 스스로 길을 내는 힘과 '+tip('R&E','Research & Education. 학생이 주제를 정해 직접 탐구·연구하는 활동')+' 적성이 결정적입니다.',
        rel:'최상위 이공계 영재가 가장 먼저 보는 1순위 트랙입니다. (한국과학영재학교 등 일부는 의약학 진학을 제한하니 사전 확인이 필요합니다.)',
        gr:'보통 초6까지(빠르면 초5) 중등 과학 선행을 끝내고 1년간 화학·물리 대회를 준비해 중2 8월에 응시한 뒤, 9월부터 영재고 대비반에서 지필·캠프를 준비하는 흐름이 일반적입니다.',
        pf:'암기·선행만으로는 200분 지필을 넘기 어렵습니다. 낯선 문제 앞에서의 끈기가 없으면 진도가 빨라도 무너집니다.'},
       {id:'jasago',k:'전국단위 자사고 · 일반고 최상위',tag:'1순위 · 상위권 종합형의 대표 트랙',role:'1순위',
-       fit:W([[.25,As],[.22,Xp],[.20,Ec],[.18,Mf],[.15,U]]),
+       parts:([[.25,As],[.22,Xp],[.20,Ec],[.18,Mf],[.15,U]]),
        drv:[['자기주도',As,.25],['계획실행',Xp,.22],['완성추구',Ec,.20],['미래목표',Mf,.18]],
        prep:'전국단위 자사고는 내신 성취·독서 이력·자기소개서·면접에서 드러나는 자기주도성과 꾸준함을 봅니다. 일반고 최상위 경로도 큰 틀은 같아, 폭넓은 독서와 일관된 학습 루틴, 자기 이야기를 설계해 말하는 힘이 중요합니다.',
        rel:'상위권 종합형이 가장 먼저 보는 1순위 트랙입니다. 이 경로는 이후 의약학을 포함한 여러 상위권 진로로 열려 있습니다. 메디컬을 고려한다면 아래 카드를 참고하세요.',
        gr:'중1~중3 내내 내신과 독서를 일관되게 쌓고, 중3에 자기소개서와 면접을 설계합니다.',
        pf:'스펙 나열로는 약합니다. 독서·활동이 자기 이야기로 꿰어지지 않으면 면접에서 평범해집니다.'},
       {id:'medical',k:'메디컬(의약학)',tag:'전사고·일반고 최상위에서 이어지는 진로 선택지',role:'연계',
-       fit:W([[.25,Up],[.22,Ec],[.22,Xp],[.16,Mf],[.15,Ac]]),
+       parts:([[.25,Up],[.22,Ec],[.22,Xp],[.16,Mf],[.15,Ac]]),
        drv:[['반복숙달',Up,.25],['완성추구',Ec,.22],['계획실행',Xp,.22],['외부구조',Ac,.15]],
        prep:'의약학은 긴 호흡의 안정성이 핵심입니다. 반복 숙달로 실수를 줄이고 완성도 있게 마무리하며, 정해진 루틴을 오래 유지하는 힘이 내신과 정시 모두에서 결정적입니다.',
        rel:'영재고·과학고처럼 "선발 시험"이 아니라, 전국자사고·일반고 최상위에서 이어지는 긴 내신·정시 레이스입니다. 상위권 종합형이 선택하는 주요 진로 중 하나입니다.',
        gr:'중2 8월까지는 화학·물리 대회로 개념을 다지고(영재고 트랙과 비슷), 이후에는 자사 준비와 함께 화학을 수능특강→수능완성→모의고사→수능 순으로 응용 문제풀이를 넓혀 갑니다.',
        pf:'한 번의 큰 실수가 치명적인 트랙입니다. 깊이보다 흔들리지 않는 안정성을 갖추지 못하면 긴 레이스를 끝까지 버티기 어렵습니다.'},
       {id:'gwahak',k:'과학고',tag:'후순위 · 영재고 차선',role:'후순위',
-       fit:W([[.28,As],[.22,Hq],[.18,U],[.16,Xp],[.16,Ec]]),
+       parts:([[.28,As],[.22,Hq],[.18,U],[.16,Xp],[.16,Ec]]),
        drv:[['자기주도',As,.28],['질문·확인',Hq,.22],['심층이해',U,.18],['계획실행',Xp,.16]],
        prep:'과학고는 '+tip('자기주도학습전형','학생부·자기소개서·면접으로 자기주도 학습 과정을 평가하는 전형. 별도 지필 시험 없음')+' 100%로, 서류와 면담·'+tip('논구술','주어진 자료를 읽고 논리적으로 설명·토론하는 면접')+' 면접이 핵심입니다. 지필 난도는 영재고보다 낮지만, 짧은 시간에 자기 생각을 조리 있게 설명하는 힘이 중요합니다.',
        rel:'현장에서 과학고는 영재고에 도전했다가 차선으로 선택하는 경우가 많은 후순위 트랙입니다. 영재고 준비 과정이 과학고 준비로 자연스럽게 이어집니다.',
        gr:'중1~2에 자기주도 학습·탐구 기록을 쌓고, 중3에 면접·구술과 자기소개를 다듬습니다.',
        pf:'지필이 약하다고 쉬운 길로 보면 오산입니다. 학생부 일관성과 면접 설명력이 없으면 자기주도학습전형에서 그대로 드러납니다.'}
     ];
+    /* 적합도는 이제 %로 안 보인다(2026-12-10 · prism-7 · 선생님 결정). 안에서 줄 세울 때만 쓴다.
+       화면에 나가는 것은 rel: 이 길이 중시하는 극들의 가중 평균 - 이 아이 자신의 12극 평균.
+       예전 % 는 43.4 + 0.546 × (가중 평균) 이라 «얼마나 높게 답했나» 를 따라갔다 -
+       전부 «보통» 으로 답해도 네 길 모두 76%, 최저가 54% 였다. */
+    var m12=0;AX.forEach(function(a){m12+=r[a].left+r[a].right;});m12/=12;
+    T.forEach(function(t){t.fit=W(t.parts);var raw=0;t.parts.forEach(function(p){raw+=p[0]*p[1];});t.rel=raw-m12;});
     return T; // 현실 우선순위 고정 순서
   }
   function trackContribChips(t){
@@ -5677,7 +5697,7 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
       +'<div class="s64benchHead"><span class="s64benchBadge">AI 추론 기대 프로파일 · 12극 벤치마크</span><h3>'+nm+'이(가) 요구하는 12극 역량 vs 이 아이</h3></div>'
       +'<div class="s64benchGrid"><div class="s64benchHex">'+hexOverlaySVG(cv,rv,labels)+'<div class="s64benchLegend"><span><i class="lc"></i>이 아이(고정)</span><span><i class="lr"></i>기준선(트랙별)</span></div></div>'
       +'<div class="s64benchRead"><p class="s64benchLine">'+esc(headline)+'</p>'
-      +'<div class="s64benchGuide"><b>읽는 법</b> · 각 막대는 이 길이 그 극에서 기대하는 수준(기준선) 대비 이 아이가 지금 그 극을 얼마나 갖췄는지입니다. <span class="s64gt ok">충족</span> 기준 이상 · <span class="s64gt near">근접</span> 거의 도달 · <span class="s64gt low">보강</span> 기준보다 낮아 끌어올릴 극. 막대·태그·레이더 꼭짓점은 모두 같은 극의 같은 점수를 가리킵니다. 기준선이 높은 극일수록 그 길이 특히 중시하는 능력이고, 적합도 %는 전체 역량의 맞음 정도입니다.</div>'
+      +'<div class="s64benchGuide"><b>읽는 법</b> · 각 막대는 이 길이 그 극에서 기대하는 수준(기준선) 대비 이 아이가 지금 그 극을 얼마나 갖췄는지입니다. <span class="s64gt ok">충족</span> 기준 이상 · <span class="s64gt near">근접</span> 거의 도달 · <span class="s64gt low">보강</span> 기준보다 낮아 끌어올릴 극. 막대·태그·레이더 꼭짓점은 모두 같은 극의 같은 점수를 가리킵니다. 기준선이 높은 극일수록 그 길이 특히 중시하는 능력입니다.</div>'
       +'<div class="s64gapList">'+bars+'</div><p class="s64benchNeed">'+esc(needTxt)+'</p></div></div>'
       +'<p class="s64benchCaption"><b>이 아이</b>의 12극 점수는 모든 트랙에서 동일하게 고정이며, <b>기준선만</b> 트랙별로 바뀝니다. 기준선은 공개된 전형 요건·평가 방식을 <b>AI 추론 모델로 정량화</b>한 <b>기대 역량 추정치</b>로, 개별 학교의 실측 합격생 점수가 아니라 트랙이 요구하는 역량의 벤치마크입니다.'+(gate?' <b>지금은 응답 신뢰도가 낮아 비교 수치는 참고용으로만 보세요.</b>':'')+'</p>'
       +'</div>';
@@ -5687,10 +5707,10 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     var tracks=computeTracks(r);
     var maxFit=Math.max.apply(null,tracks.map(function(t){return t.fit;}));
     var bestTrackId=null;for(var _bi=0;_bi<tracks.length;_bi++){if(tracks[_bi].fit===maxFit){bestTrackId=tracks[_bi].id;break;}}
-    var jasago=tracks.find(function(t){return t.id==='jasago';}).fit;
-    var med=tracks.find(function(t){return t.id==='medical';}).fit;
+    var jsT=tracks.find(function(t){return t.id==='jasago';}),mdT=tracks.find(function(t){return t.id==='medical';});
+    var maxRel=Math.max.apply(null,tracks.map(function(t){return t.rel;}));
     var stabLow=[['반복숙달',r.understanding.right],['완성추구',r.errorStyle.left],['계획실행',r.execution.left]].filter(function(x){return x[1]<70;}).map(function(x){return x[0];});
-    var conflict=(jasago>=62 && med<jasago-8)?('전국자사고·일반고 최상위 적합도는 '+jasago+'%로 높지만, 메디컬까지 이어가려면 안정성 축에서 아직 낮은 '+(stabLow.length?stabLow.join('·'):'안정성 관련 극')+'을(를) 의식적으로 끌어올려야 합니다(현재 메디컬 적합 '+med+'%). 두 길은 보는 힘이 다릅니다.'):'';
+    var conflict=(jsT.rel>=0 && mdT.rel<jsT.rel-12)?('전국자사고·일반고 최상위는 «'+fitBand(jsT).label+'» 이지만, 메디컬까지 이어가려면 안정성 축에서 아직 낮은 '+(stabLow.length?stabLow.join('·'):'안정성 관련 극')+'을(를) 의식적으로 끌어올려야 합니다(지금 메디컬은 «'+fitBand(mdT).label+'»). 두 길은 보는 힘이 다릅니다.'):'';
     // 목표 토글에 따른 정렬/강조
     var focusIds = S64GOAL==='yeongjae'?['yeongjae']:S64GOAL==='jasago_med'?['jasago','medical']:S64GOAL==='gwahak'?['gwahak']:['yeongjae','jasago'];
     var ordered = tracks.slice();
@@ -5700,16 +5720,19 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     var tg=[['auto','전체 보기'],['yeongjae','영재고 목표'],['jasago_med','전사고·메디컬 목표'],['gwahak','과학고 목표']];
     var toggle='<div class="s64goalBar"><span class="s64goalLbl">학부모 목표 진로</span><div class="s64goalBtns">'+tg.map(function(x){return '<button type="button" class="s64goalBtn'+(S64GOAL===x[0]?' on':'')+'" onclick="window.s64setGoal(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div></div>';
     // 적합도 비교 스트립 (현실 우선순위 고정)
-    var compare='<div class="s64compare"><div class="s64compareHead">적합도 비교 <span>(순서 = 현실 우선순위 · 막대 = 적합도, 합격 확률 아님)</span></div>'+tracks.map(function(t){return '<div class="s64cmpRow"><span class="s64cmpName">'+esc(t.k.split(' ·')[0].split('(')[0])+'</span><span class="s64cmpBar"><span class="s64cmpFill'+(focusIds.indexOf(t.id)>=0?' foc':'')+'" style="width:'+t.fit+'%"></span></span><span class="s64cmpPct'+''+'">'+t.fit+'%</span></div>';}).join('')+'</div>';
-    var gateBanner = gate?'<div class="s64gateBanner">응답 신뢰도가 \''+esc((window.__S64TRUST__||{}).title||'')+'\' 상태라, 아래 적합도 %는 <b>참고용</b>으로만 보세요. 실제 과제 수행 기록과 함께 해석해야 합니다.</div>':'';
+    var relSorted=tracks.map(function(t){return t.rel;}).sort(function(a,b){return b-a;});
+    var gapTxt=(relSorted[0]-relSorted[1]<=3)?'첫째와 둘째 길의 차이가 작습니다. 성향만으로는 한 길을 고르기 어렵고, 전형 준비로 갈립니다.':'첫째 길이 둘째 길보다 뚜렷이 앞섭니다.';
+    var compare='<div class="s64compare"><div class="s64compareHead">길별 맞음 <span>(순서 = 현실 우선순위 · «잘 맞음 / 보통 / 덜 맞음» 은 합격 가능성이 아님)</span></div>'+tracks.map(function(t){var fb=fitBand(t);return '<div class="s64cmpRow"><span class="s64cmpName">'+esc(t.k.split(' ·')[0].split('(')[0])+'</span><span class="s64cmpBar"><span class="s64cmpFill'+(focusIds.indexOf(t.id)>=0?' foc':'')+'" style="width:'+fb.w+'%"></span></span><span class="s64cmpPct">'+fb.label+'</span></div>';}).join('')+'<p class="s64cmpGap" style="margin:8px 0 0;font-size:13px;color:var(--muted);line-height:1.55">'+gapTxt+'</p></div>';
+    var gateBanner = gate?'<div class="s64gateBanner">응답 신뢰도가 \''+esc((window.__S64TRUST__||{}).title||'')+'\' 상태라, 아래 «잘 맞음 / 보통 / 덜 맞음» 은 <b>참고용</b>으로만 보세요. 실제 과제 수행 기록과 함께 해석해야 합니다.</div>':'';
     var cards=ordered.map(function(t){
-      var g=gradeChip(t.fit);var foc=focusIds.indexOf(t.id)>=0;
-      var dist=t.fit-maxFit; var ad=Math.abs(dist); var distTxt=(t.fit===maxFit)?(t.id===bestTrackId?'최고 적합 트랙':'공동 최고 수준'):(ad<=5?'최고 트랙과 거의 대등':(ad<=12?'함께 고려 가능':'성향이 다른 방향'));
+      var fb=fitBand(t);var foc=focusIds.indexOf(t.id)>=0;
+      var ad=Math.abs(t.rel-maxRel); var distTxt=(t.fit===maxFit)?(t.id===bestTrackId?'가장 잘 맞는 길':'가장 잘 맞는 길과 같은 수준'):(ad<=4?'가장 잘 맞는 길과 거의 대등':(ad<=10?'함께 고려 가능':'성향이 다른 방향'));
       var roleCls=t.role==='1순위'?'role-main':t.role==='연계'?'role-link':'role-sub';
       var medConflict=(t.id==='medical'&&conflict)?'<div class="eliteTRow warn"><span class="eliteTIc">'+ICON('warn')+'</span><div class="eliteTTxt"><b>전사고↔메디컬 상충 체크</b><p>'+conflict+'</p></div></div>':'';
       return '<div class="eliteTrackCard'+(foc?' focus':'')+'">'
         +'<div class="eliteTrackHead" onclick="window.s64toggleCard(this)"><div class="eliteTrackTitle"><div><h3>'+esc(t.k)+' <span class="s64role '+roleCls+'">'+esc(t.role)+'</span></h3><span class="tag">'+esc(t.tag)+'</span></div></div><span class="s64caret">▾</span></div>'
-        +'<div class="eliteFitRow"><div class="eliteFitBar"><div class="eliteFitFill'+''+'" style="width:'+t.fit+'%"></div></div><div class="eliteFitMeta"><span class="eliteGrade '+g[1]+''+'">'+g[0]+'</span><span class="eliteFitPct'+''+'">'+t.fit+'%</span><span class="s64bandTag">'+band(t.fit)+'</span></div></div>'
+        +'<div class="eliteFitRow"><div class="eliteFitBar"><div class="eliteFitFill" style="width:'+fb.w+'%"></div></div><div class="eliteFitMeta"><span class="eliteGrade '+fb.cls+'">'+fb.label+'</span></div></div>'
+        +'<div class="s64distRow" style="font-size:12.5px">'+esc(fb.why)+'</div>'
         +'<div class="s64distRow">'+distTxt+'</div>'
         +trackContribChips(t)
         +'<div class="eliteTrackBody">'
@@ -5720,7 +5743,7 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
           +medConflict
         +'</div></div>';
     }).join('');
-    var note='<div class="s64trackNote">여기 <b>%는 합격 확률이 아니라</b>, 지금 이 아이의 성향이 그 길과 얼마나 맞는지(적합도)입니다. 순서는 현실 우선순위(영재고·전사고가 먼저)라, %가 더 높은 트랙이 아래에 올 수도 있습니다.</div>';
+    var note='<div class="s64trackNote">여기 <b>«잘 맞음 / 보통 / 덜 맞음» 은 합격 가능성이 아니라</b>, 그 길이 중시하는 극들이 이 아이의 다른 극들보다 높은지 낮은지입니다. 모든 문항에 높게 답했다고 모든 길이 «잘 맞음» 이 되지 않도록, 이 아이 자신의 12극 평균과 견줍니다. 순서는 현실 우선순위(영재고·전사고가 먼저)라, 더 잘 맞는 길이 아래에 올 수도 있습니다.</div>';
     var benchTid=S64GOAL==='yeongjae'?'yeongjae':S64GOAL==='jasago_med'?'jasago':S64GOAL==='gwahak'?'gwahak':topTrack(tracks,'auto').id;
     var benchTrack=tracks.find(function(t){return t.id===benchTid;});
     var bench=buildBenchmark(r,benchTid,benchTrack.k);
@@ -5730,11 +5753,16 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
   /* ===== 경시(올림피아드) 활용 전략. 독립 섹션 ===== */
   function olyAptitude(r){return lift(clamp(.30*cred(r.understanding.left)+.28*cred(r.errorStyle.right)+.22*cred(r.help.right)+.20*cred(r.motivation.left)));}
   function subjectFit(r){
-    return [
+    var m12=0;AX.forEach(function(a){m12+=r[a].left+r[a].right;});m12/=12;
+    var S=[
       {k:'수학 (KMO)',f:lift(clamp(.35*cred(r.understanding.left)+.35*cred(r.errorStyle.right)+.30*cred(r.help.right))),why:'비정형 문제를 오래 붙들고 여러 길을 시도하는 끈기형에 잘 맞습니다.'},
       {k:'물리 (물리올림피아드)',f:lift(clamp(.40*cred(r.understanding.left)+.30*cred(r.execution.left)+.30*cred(r.errorStyle.right))),why:'원리로 모델을 세우고 구조적으로 푸는 힘이 중요합니다.'},
       {k:'화학 (화학올림피아드)',f:lift(clamp(.40*cred(r.understanding.right)+.35*cred(r.errorStyle.left)+.25*cred(r.understanding.left))),why:'개념의 정밀함과 반복 숙달·완성도가 점수로 직결됩니다.'}
     ];
+    /* 과목 %도 트랙과 같은 식이었다(prism-7). 화면에는 이 아이 자신의 12극 평균과 견준 구간만 낸다. */
+    var W3={'수학':[[.35,r.understanding.left],[.35,r.errorStyle.right],[.30,r.help.right]],'물리':[[.40,r.understanding.left],[.30,r.execution.left],[.30,r.errorStyle.right]],'화학':[[.40,r.understanding.right],[.35,r.errorStyle.left],[.25,r.understanding.left]]};
+    S.forEach(function(x){var w=W3[x.k.split(' ')[0]]||[];var raw=0;w.forEach(function(p){raw+=p[0]*p[1];});x.rel=raw-m12;x.band=fitBand({rel:x.rel,drv:[]});});
+    return S;
   }
   /* ===== #3 과목 직결 진단 (12극 → 수학/물리/화학 행동 매핑) ===== */
   function buildSubjectMap(r){
@@ -5742,32 +5770,33 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     function L(ax){return r[ax].side==='left';}
     var Ldeep=L('understanding'),Lplan=L('execution'),Lcomplete=L('errorStyle');
     function getf(pfx){var s=subs.find(function(x){return x.k.indexOf(pfx)===0;});return s?s.f:0;}
+    function getb(pfx){var s=subs.find(function(x){return x.k.indexOf(pfx)===0;});return s?s.band:fitBand({rel:0,drv:[]});}
     var math={
-      nm:'수학', pct:getf('수학'),
+      nm:'수학', pct:getf('수학'), band:getb('수학'),
       str:Ldeep?'원리로 풀이의 「왜」를 잡는 힘이 수학 심화·경시에서 큰 무기가 됩니다':'유형을 정확하고 빠르게 처리하는 힘이 내신 수학의 안정적인 점수로 이어집니다',
       trap:(!Lcomplete)?'여러 풀이를 시도하다 검산·정리가 흐트러져, 아는 문제를 실수로 놓칠 수 있습니다':'완벽히 이해해야 넘어가려다 문제량과 진도가 부족해지기 쉽습니다',
       act:Ldeep?'개념 직후 대표 문제를 바로 연결하고, 오답은 「왜 이 풀이인지」를 한 줄로 정리하세요':'유형을 반복한 뒤 반드시 낯선 변형 1문제로 확장해, 「외운 유형과 다르다」는 벽을 미리 깨세요'
     };
     var phys={
-      nm:'물리', pct:getf('물리'),
+      nm:'물리', pct:getf('물리'), band:getb('물리'),
       str:Ldeep?'원리로 모델을 세우는 성향이 물리의 핵심 역량과 정확히 맞습니다':'공식 적용이 빠른 편이라, 개념 모델만 받쳐 주면 그 속도가 강점이 됩니다',
       trap:(!Lplan)?'직관은 좋지만 개념을 꾸준히 누적하지 않으면 단원이 깊어질 때 흔들립니다':'체계적이지만, 새로운 상황을 해석하는 유연성을 함께 길러야 합니다',
       act:'공식을 외우기 전에 「왜 이 식인지」 유도를 한 번 거치고, 그림·그래프로 상황을 모델링하는 훈련을 붙이세요'
     };
     var chem={
-      nm:'화학', pct:getf('화학'),
+      nm:'화학', pct:getf('화학'), band:getb('화학'),
       str:(Lcomplete||!Ldeep)?'정밀함·완성도·반복 숙달이 화학 점수에 곧장 연결되는 강점입니다':'원리 이해가 좋아 개념 화학에 강하니, 암기·반복만 의식적으로 더하면 됩니다',
       trap:(Ldeep&&!Lcomplete)?'원리는 좋지만 암기·정확도를 가볍게 보면 계산·명명에서 실점할 수 있습니다':'정리는 강하지만, 응용·추론 문제에서 한 발 더 들어가는 연습이 필요합니다',
       act:'개념 → 암기 카드 → 반복 문제의 3단계 루틴을 만들고, 2028 통합과학을 염두에 두고 개념을 연결해 두세요'
     };
     var cards=[math,phys,chem].map(function(d){
-      return '<div class="s64subjCard"><div class="s64subjTop"><span class="s64subjNm">'+d.nm+'</span><span class="s64subjPct">'+d.pct+'%</span></div>'
-        +'<div class="s64subjBarT"><span style="width:'+d.pct+'%"></span></div>'
+      return '<div class="s64subjCard"><div class="s64subjTop"><span class="s64subjNm">'+d.nm+'</span><span class="s64subjPct">'+d.band.label+'</span></div>'
+        +'<div class="s64subjBarT"><span style="width:'+d.band.w+'%"></span></div>'
         +'<p class="s64subjRow str"><b>이런 강점</b> '+esc(d.str)+'.</p>'
         +'<p class="s64subjRow trap"><b>이런 막힘 주의</b> '+esc(d.trap)+'.</p>'
         +'<p class="s64subjRow act"><b>이렇게 공부하면</b> '+esc(d.act)+'.</p></div>';
     }).join('');
-    return '<div class="s64subjMap"><div class="s64subjHead">열두 극 성향을 이공계 핵심 과목의 <b>실제 공부 행동</b>으로 옮긴 것입니다. %는 ⑨ 경시 과목 적성과 같은 기준이며, 합격 가능성이 아니라 성향과 과목의 맞음 정도입니다.</div><div class="s64subjGrid">'+cards+'</div></div>';
+    return '<div class="s64subjMap"><div class="s64subjHead">열두 극 성향을 이공계 핵심 과목의 <b>실제 공부 행동</b>으로 옮긴 것입니다. «잘 맞음 / 보통 / 덜 맞음» 은 그 과목이 중시하는 극들이 이 아이 자신의 12극 평균보다 높은지 낮은지이며, 합격 가능성이 아니라 성향과 과목의 맞음 정도입니다.</div><div class="s64subjGrid">'+cards+'</div></div>';
   }
 
   /* ===== ⑤ 패턴. 내 voice(PAIR_LIB) 재작성 ===== */
@@ -5803,10 +5832,10 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     ];
     var timeline=[['~초5/초6','중등 수학·과학 선행 마무리'],['초6~중2','화학·물리 대회 1년 집중 준비'],['중2 8월','화학·물리 대회 응시'],['중2 9월~','대회 이후 트랙별 입시 준비로 전환']];
     return '<div class="s64oly">'
-      +'<div class="s64olyTop"><div class="s64olyAptBox"><span class="s64olyK">이 아이의 경시 적성</span><div class="s64olyAptVal"><span class="eliteGrade '+lvl[1]+'">'+lvl[0]+'</span><b>'+ap+'%</b></div><p>'+lvl[2]+'</p></div>'
+      +'<div class="s64olyTop"><div class="s64olyAptBox"><span class="s64olyK">이 아이의 경시 적성</span><div class="s64olyAptVal"><span class="eliteGrade '+lvl[1]+'">'+lvl[0]+'</span></div><p>'+lvl[2]+'</p></div>'
       +'<div class="s64olyNote"><b>경시는 "목표"가 아니라 "역량 빌더"입니다.</b><p>경시 실적의 대입 직접 반영은 제한적이지만(올림피아드 '+tip('가산점 폐지','사교육 과열 방지로 교육부·대학이 올림피아드 실적을 공식 입시 반영하지 않기로 한 정책')+'), 여기서 길러진 사고력은 영재고·과학고 지필과 이공계 깊이의 가장 단단한 토대가 됩니다. 특히 화학올림피아드 준비는 2028 통합과학으로 이어집니다.</p></div></div>'
       +'<div class="s64subGrid"><div class="s64subHead">'+subHead+'</div>'
-        +subs.map(function(s){return '<div class="s64subRow"><span class="s64subName">'+esc(s.k)+'</span><span class="s64subBar"><span class="s64subFill" style="width:'+s.f+'%"></span></span><span class="s64subPct">'+s.f+'%</span><p class="s64subWhy">'+esc(s.why)+'</p></div>';}).join('')+'</div>'
+        +subs.map(function(s){return '<div class="s64subRow"><span class="s64subName">'+esc(s.k)+'</span><span class="s64subBar"><span class="s64subFill" style="width:'+s.band.w+'%"></span></span><span class="s64subPct">'+s.band.label+'</span><p class="s64subWhy">'+esc(s.why)+'</p></div>';}).join('')+'</div>'
       +'<div class="s64meter"><span class="s64meterK">경시 ↔ 내신·선행 권장 비중</span><span class="s64meterVal '+(weight[0]==='높음'?'hi':weight[0]==='중간'?'mid':'lo')+'">'+weight[0]+'</span><p>'+weight[1]+'</p></div>'
       +'<div class="s64transfer"><div class="s64transHead">트랙별 경시 전이 효과</div>'+transfer.map(function(x){return '<div class="s64transRow"><span class="s64transTag">'+esc(x[0])+'</span><p>'+x[1]+'</p></div>';}).join('')+'</div>'
       +'<div class="s64timeline"><div class="s64tlHead">대회 준비 흐름 (영재고 트랙 기준)</div><div class="s64tlRow">'+timeline.map(function(x,i){return '<div class="s64tlStep"><span class="s64tlGrade">'+esc(x[0])+'</span><span class="s64tlBody">'+esc(x[1])+'</span>'+(i<timeline.length-1?'<span class="s64tlArrow">→</span>':'')+'</div>';}).join('')+'</div></div>'
@@ -5924,7 +5953,7 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     var strongLabel=esc(imeta(r,order[0]).t), weakLabel=esc(weakestSupportPole(r).name);
     var allStrong=poleScore12(r,weakestSupportPole(r))>=73;
     var uDeep=(r.understanding.side==='left'), mFuture=(r.motivation.side==='left');
-    var a3='무리가 아닙니다. 「보강」은 「못한다」가 아니라, 그 길이 특히 중시하는 극에서 아이가 아직 기준선보다 낮다는 신호일 뿐입니다. 그 극의 습관을 의식적으로 늘리면 충분히 따라갑니다. 강한 극들이 이미 든든히 받쳐 주고 있으니, 보강 1순위 극 하나부터 천천히 끌어올리면 됩니다. <b>수준은 타고나는 게 아니라 훈련으로 바뀝니다.</b> 적합도 %가 높게 나온 건 그만큼 바탕 역량은 갖췄다는 뜻입니다.';
+    var a3='무리가 아닙니다. 「보강」은 「못한다」가 아니라, 그 길이 특히 중시하는 극에서 아이가 아직 기준선보다 낮다는 신호일 뿐입니다. 그 극의 습관을 의식적으로 늘리면 충분히 따라갑니다. 강한 극들이 이미 든든히 받쳐 주고 있으니, 보강 1순위 극 하나부터 천천히 끌어올리면 됩니다. <b>수준은 타고나는 게 아니라 훈련으로 바뀝니다.</b> 적합도가 «잘 맞음» 으로 나온 길이라면 그만큼 성향의 결은 맞는다는 뜻입니다.';
     var qSeon=uDeep
       ?('선행은 <b>양보다 깊이가 먼저</b>입니다. 우리 아이는 원리를 파고드는 강점이 있어, 진도를 빼는 선행보다 한 단원을 제대로 이해하는 선행이 훨씬 남습니다. 1~2학년 선행이면 충분하고, 그 이상은 「왜」를 건너뛰게 만들어 오히려 독이 될 수 있습니다.')
       :('선행은 진도 경쟁이 아니라 <b>「소화할 수 있는 만큼」</b>이 기준입니다. 우리 아이는 반복으로 체화하는 강점이 있으니, 무리하게 앞서가기보다 배운 범위를 탄탄히 다지는 선행이 더 효과적입니다.');
@@ -5937,7 +5966,7 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     var qa=[
       ['이 점수가 우리 아이가 똑똑하다는 뜻인가요?','지능 자체를 재는 검사는 아닙니다. 이 리포트는 머리가 좋고 나쁨이 아니라, 지금 <b>「어떻게 공부하는지」를 그린 지도</b>입니다. 같은 머리라도 공부하는 방식에 따라 결과는 크게 달라집니다. 그래서 점수보다 「어떤 방식이 강하고, 어디를 받쳐 줘야 하는지」를 봐 주세요.'],
       ['점수가 높을수록 좋은 건가요?','꼭 그렇진 않습니다. 한쪽이 너무 높으면 강점이지만, 과하면 오히려 발목을 잡기도 합니다(예: 완벽주의가 너무 강하면 시작이 늦어집니다). 중요한 건 점수의 높이가 아니라 <b>「어떻게 쓰느냐」와 「균형」</b>입니다.'],
-      ['적합도 %가 합격 가능성인가요?','아닙니다. %는 「지금 아이의 성향이 그 길이 요구하는 힘과 얼마나 맞는가」입니다. 합격은 성적·노력·준비 시기가 훨씬 크게 좌우합니다. 적합도는 <b>「어느 길이 더 자연스러운가」를 보는 나침반</b> 정도로 생각해 주세요.'],
+      ['적합도(잘 맞음·보통·덜 맞음)가 합격 가능성인가요?','아닙니다. 적합도는 「지금 아이의 성향이 그 길이 요구하는 힘과 얼마나 맞는가」입니다. 합격은 성적·노력·준비 시기가 훨씬 크게 좌우합니다. 적합도는 <b>「어느 길이 더 자연스러운가」를 보는 나침반</b> 정도로 생각해 주세요.'],
       ['적합도가 낮은 트랙은 포기해야 하나요?','포기할 필요 없습니다. 적합도는 「지금 성향」이 그 길과 얼마나 맞는가일 뿐, 노력으로 충분히 바뀝니다. 목표가 분명하다면 그 길이 보는 힘을 의식적으로 길러 가면 됩니다. <b>적합도는 출발점이지 한계선이 아닙니다.</b>'],
       ['「보강」으로 나온 극이 있는데, 그럼 '+topName+'은(는) 무리인가요?',a3],
       ['적합도가 높게 나오면 안심해도 되나요?','숫자 하나로 안심하기보다 <b>「가장 약한 극 하나」</b>를 봐 주세요. 강점은 알아서 굴러가지만, 약한 극 하나가 긴 레이스에서 발목을 잡습니다. 한 번에 다 고치려 하지 말고, 가장 약한 극 하나만 2~3주 단위로 받쳐 주는 게 좋습니다.'],
@@ -5960,7 +5989,7 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     return '<div class="s64qa"><div class="s64qaHead">학부모님과 자주 나누는 이야기</div><p class="s64qaIntro">상담에서 가장 많이 나오는 질문과 오해를, 제가 답하듯 정리했습니다.</p>'+qa.map(function(x){return '<div class="s64qaItem"><p class="s64qaQ">'+esc(x[0])+'</p><p class="s64qaA">'+x[1]+'</p></div>';}).join('')+'</div>';
   }
   function buildMyths(){
-    var arr=[['적합도 %가 높으면 합격?','아닙니다. 적합도는 "지금 성향이 그 트랙의 요구와 얼마나 맞는가"이지 합격 가능성이 아닙니다.'],['경시는 필수?','아닙니다. 경시는 목표가 아니라 사고력 훈련 도구입니다. 적성·목표에 따라 비중을 조절하면 됩니다.'],['과학고가 더 쉬운 길?','아닙니다. 지필이 약할 뿐 학생부 일관성·면접 설명력이 없으면 합격하기 어렵습니다.']];
+    var arr=[['적합도가 «잘 맞음» 이면 합격?','아닙니다. 적합도는 "지금 성향이 그 트랙의 요구와 얼마나 맞는가"이지 합격 가능성이 아닙니다.'],['경시는 필수?','아닙니다. 경시는 목표가 아니라 사고력 훈련 도구입니다. 적성·목표에 따라 비중을 조절하면 됩니다.'],['과학고가 더 쉬운 길?','아닙니다. 지필이 약할 뿐 학생부 일관성·면접 설명력이 없으면 합격하기 어렵습니다.']];
     return '<div class="s64myths"><div class="s64mythHead">학부모가 자주 하는 오해</div>'+arr.map(function(x){return '<div class="s64mythRow"><b>Q. '+esc(x[0])+'</b><p>'+esc(x[1])+'</p></div>';}).join('')+'</div>';
   }
   function buildFooter(){
@@ -5990,7 +6019,7 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     var pos=Math.max(6,Math.min(94,Math.round(50+(experiment-theory)/2)));
     return '<div class="s64sci"><p class="s64sciLine">'+line+'</p>'
       +'<div class="s64sciSpec"><span>이론·정밀</span><span class="s64sciTrack"><span class="s64sciMark" style="left:'+pos+'%"></span></span><span>탐구·실험</span></div>'
-      +'<div class="s64sciSubs">'+subs.map(function(s){return '<div class="s64sciSub"><span class="s64sciSubName">'+esc(s.k.split(' ')[0])+'</span><span class="s64sciBar"><span style="width:'+s.f+'%"></span></span><b>'+s.f+'%</b></div>';}).join('')+'</div>'
+      +'<div class="s64sciSubs">'+subs.map(function(s){return '<div class="s64sciSub"><span class="s64sciSubName">'+esc(s.k.split(' ')[0])+'</span><span class="s64sciBar"><span style="width:'+s.band.w+'%"></span></span><b>'+s.band.label+'</b></div>';}).join('')+'</div>'
       +'<p class="s64sciNote">※ 경시를 하지 않더라도, 어느 과목·사고 방식이 더 맞는지는 과목 선택과 심화 방향에 참고가 됩니다. 경시 활용은 아래 「경시 활용 전략」에서 자세히 다룹니다.</p></div>';
   }
 
@@ -6214,7 +6243,7 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
       +sec('05','축별 두 극 (독립 측정)','각 축의 두 극을 따로 나란히 봅니다. 두 극은 독립이라, 한쪽이 높다고 다른 쪽이 낮은 게 아닙니다.',spectrum(results))
       +secOpen('06','개인별 학습 해석','이 아이의 이해·실행·구조·막힘·오류·동기를 영역별로 해석하고, 각 해석의 연구 근거를 함께 답니다.')+'<div class="longReportStack" id="premiumLongReport"></div></section>'
       +secOpen('07','이 아이만의 패턴','개별 점수보다 중요한, 강한 극들이 만나 만드는 고유한 학습 패턴입니다.')+'<div class="comboGrid" id="comboCards"></div></section>'
-      +sec('08','진로·입시 트랙 적합도','순위가 아니라 트랙별 적합도 %로 봅니다. %는 합격 확률이 아니라 성향과 길의 맞음 정도입니다. 맨 위에서 목표 트랙이 요구하는 역량과 이 아이를 12극 레이더로 겹쳐 보고, 여기서 순위는 합격 가능성이 아니라 이 시기 대치동에서 일반적으로 먼저 고려하는 진학 순서입니다. 영재고·전국자사고를 먼저 보고, 전국자사고/일반고 최상위는 의약학을 포함한 상위권 진로로 이어지며, 과학고는 보통 영재고와 함께 또는 그 차선으로 고려합니다. 위 버튼으로 목표 진로를 고르면 그 트랙 기준으로 강조·비교됩니다.','<div id="s64TrackInner">'+buildTrackArea(results)+'</div>','s64TrackSection')
+      +sec('08','진로·입시 트랙 적합도','순위가 아니라 트랙별로 «잘 맞음 · 보통 · 덜 맞음» 으로 봅니다. 합격 가능성이 아니라 성향과 길의 맞음 정도입니다. 맨 위에서 목표 트랙이 요구하는 역량과 이 아이를 12극 레이더로 겹쳐 보고, 여기서 순위는 합격 가능성이 아니라 이 시기 대치동에서 일반적으로 먼저 고려하는 진학 순서입니다. 영재고·전국자사고를 먼저 보고, 전국자사고/일반고 최상위는 의약학을 포함한 상위권 진로로 이어지며, 과학고는 보통 영재고와 함께 또는 그 차선으로 고려합니다. 위 버튼으로 목표 진로를 고르면 그 트랙 기준으로 강조·비교됩니다.','<div id="s64TrackInner">'+buildTrackArea(results)+'</div>','s64TrackSection')
       +sec('09','경시(올림피아드) 활용 전략','경시는 "목표"가 아니라 트랙별로 도움이 되는 역량 빌더입니다. 이 아이의 경시 적성·과목 적합·트랙별 전이 효과·권장 비중을 봅니다.',buildOlympiad(results))
       +sec('10','목표 맞춤 실행 플랜','선택한 진로 기준으로 학년별 로드맵(초6~중3)과 다음 90일 집중 플랜·측정 마일스톤·교재 위계까지 구체화했습니다. 위 진로 토글로 플랜이 바뀝니다.','<div id="s64PlanInner">'+buildPlan(results)+'</div>')
       +'<section class="deepSection s64extra">'+buildAction(results)+buildConsult(results)+buildParentQA(results)+buildNextSteps()+buildFooter()

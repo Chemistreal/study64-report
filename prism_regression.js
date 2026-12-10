@@ -122,6 +122,31 @@ function runRuntimeChecks() {
     check('완성추구가 낮을 때 «이만하면 제출» 이 안 나간다', cp && cp.indexOf('제출') < 0, cp);
   } catch (e) { no('«지금 할 일» 검사', e.message.slice(0,80)); }
 
+  // ---- 4-2. 트랙 적합도는 % 가 아니라 구간 (2026-12-10 · prism-7) ----
+  //   예전 % 는 «얼마나 높게 답했나» 를 따라갔다 — 전부 «보통» 이면 네 길 모두 76%,
+  //   전부 높으면 네 길 모두 94%. 이제 이 아이 자신의 12극 평균과 견준 구간만 낸다.
+  section('트랙 적합도 = 구간');
+  try {
+    const flat = {}; for (const a of AX) flat[a] = [60, 60];
+    W.renderReport(build(flat), 'x', 'x', 'x', '복합 학습형', '복합 모드');
+    const rows = [...D.querySelectorAll('#s64TrackInner .s64cmpRow .s64cmpPct')].map(e => e.textContent.trim());
+    check('모든 극이 같으면 네 길 모두 «보통»', rows.length === 4 && rows.every(t => t === '보통'), rows.join('/'));
+    const allHi = {}; for (const a of AX) allHi[a] = [95, 95];
+    W.renderReport(build(allHi), 'x', 'x', 'x', '복합 학습형', '복합 모드');
+    const hi = [...D.querySelectorAll('#s64TrackInner .s64cmpRow .s64cmpPct')].map(e => e.textContent.trim());
+    check('전부 높게 답해도 네 길이 다 «잘 맞음» 이 되지 않는다', hi.every(t => t !== '잘 맞음'), hi.join('/'));
+    const yj = { understanding:[95,40], execution:[60,60], autonomy:[85,45], help:[45,90], errorStyle:[45,92], motivation:[85,45] };
+    W.renderReport(build(yj), 'x', 'x', 'x', '복합 학습형', '복합 모드');
+    const y1 = D.querySelector('#s64TrackInner .s64cmpRow .s64cmpPct');
+    check('영재고가 중시하는 극이 높으면 영재고 «잘 맞음»', y1 && y1.textContent.trim() === '잘 맞음', y1 && y1.textContent);
+    const fitEls = [...D.querySelectorAll('#myCleanReport .s64cmpPct, #myCleanReport .eliteFitMeta, #myCleanReport .s64subjPct, #myCleanReport .s64subPct, #myCleanReport .s64sciSub b, #myCleanReport .s64olyAptVal')].map(e => e.textContent);
+    check('적합도 자리(트랙·과목·경시)에 % 숫자가 없다', fitEls.length >= 10 && !fitEls.some(t => /\d\s*%/.test(t)), fitEls.length + '곳 · ' + (fitEls.find(t => /\d\s*%/.test(t)) || ''));
+    const sumTrack = [...D.querySelectorAll('#myCleanReport .s64sumItem')].map(e => e.textContent).find(t => /권장 우선 트랙/.test(t)) || '';
+    check('요약의 권장 트랙에 근거 문장이 붙는다', /근거:/.test(sumTrack) && !/\d+%/.test(sumTrack), sumTrack.slice(0, 60));
+    const bands = [...D.querySelectorAll('#myCleanReport .s64poleBand')].map(e => e.textContent);
+    check('극 세기 이름에 성적 서열 말(최상위·극상위·정점·탁월)이 없다', bands.length === 12 && !bands.some(t => /최상위|극상위|정점|탁월/.test(t)), bands.join(','));
+  } catch (e) { no('트랙 구간 검사', e.message.slice(0,80)); }
+
   // ---- 5. QC 분석기 행동 ----
   section('QC 분석기 행동');
   if (typeof W.prismQC_analyze === 'function') {
