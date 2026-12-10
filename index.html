@@ -6306,9 +6306,15 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
 @media(max-width:920px){#prismAdminEntry .paeGrid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){#prismAdminEntry .paeGrid{grid-template-columns:1fr}}
 @media print{#prismAdminFab,#prismAdminEntry{display:none!important}}
+#prismAdminFab{display:none}
+html.prismAdmin #prismAdminFab{display:block}
 </style>
 
+<!-- 관리자 단추는 학생 첫 화면에 안 둔다(2026-12-10 · security-8 · prism-5). 예전에는 늘 떠 있어서
+     학생이 단추 두 번으로 그 기기에 쌓인 학생 전원의 이름·답·점수(저장 기록)를 볼 수 있었고,
+     휴대폰에서는 보기 단추를 가렸다. 이제 주소 끝에 ?admin=1 또는 #admin 이 있을 때만 보인다. -->
 <button id="prismAdminFab" onclick="prismAdminOpen()" title="OMR 수기입력">＋ OMR 수기입력</button>
+<script>(function(){function on(){try{var q=new URLSearchParams(location.search);if(q.get('admin')==='1'||/(^#|&)admin\b/.test(location.hash))document.documentElement.classList.add('prismAdmin');}catch(e){}}on();window.addEventListener('hashchange',on);})();</script>
 
 <div id="prismAdminEntry" role="dialog" aria-label="OMR 수기입력">
   <div class="paeWrap">
@@ -6835,6 +6841,9 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
 #prismRecords .prBar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
 #prismRecords .prFilter{flex:1;min-width:160px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);color:#f4f8ff;border-radius:10px;padding:9px 12px;font-size:13px}
 #prismRecords .prStat{color:#c3cce8;font-size:12.5px}
+.prDeviceWarn{margin:0 0 10px;padding:10px 13px;border-radius:12px;border:1px solid rgba(255,206,90,.5);background:rgba(255,206,90,.1);color:#ffe9b0;font-size:13px;line-height:1.6}
+.prDeviceWarn .prBtn{margin-left:8px}
+
 #prismRecords .prStat b{color:#ffdb7d}
 #prismRecords table.prTbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
 #prismRecords table.prTbl th{text-align:left;color:#8c98ba;font-weight:700;padding:8px;border-bottom:1px solid rgba(255,255,255,.14);font-size:11.5px;white-space:nowrap}
@@ -6961,8 +6970,12 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     if(f) list=list.filter(function(r){return (r.name||'').toLowerCase().indexOf(f)>=0;});
     var total=load().length, lowN=load().filter(function(r){return r.qc&&r.qc.level==='low';}).length;
     $('prStat').innerHTML='총 <b>'+total+'</b>명 · 신뢰도 낮음 <b>'+lowN+'</b>명';
+    /* 이 기록은 이 브라우저에만 있다. 학생도 쓰는 기기라면 남의 이름·답이 보인다(security-8). */
+    var pend=(typeof window.prismPendingList==='function')?window.prismPendingList():[];
+    var head=(total?'<div class="prDeviceWarn">이 기기에 <b>'+total+'</b>명의 기록(이름·96문항 답·점수)이 있습니다. 학생도 쓰는 기기라면 내보낸 뒤 지우세요. <button class="prBtn go" type="button" onclick="prismRecordsExportAndClear()">내보내고 지우기</button></div>':'')
+      +(pend.length?'<div class="prDeviceWarn">시트에 닿았는지 확인 못 한 제출 <b>'+pend.length+'</b>건'+(pend.filter(function(x){return x.gaveUp;}).length?(' (세 번 보내도 안 닿음 '+pend.filter(function(x){return x.gaveUp;}).length+'건)'):'')+'이 이 기기에 남아 있습니다. <button class="prBtn" type="button" onclick="prismRecordsResend(this)">지금 다시 보내기</button></div>':'');
     if(!list.length){
-      $('prismRecordsBody').innerHTML='<div class="prEmpty">'+(total? '검색 결과가 없습니다.' : '저장된 기록이 없습니다.\n관리자 입력으로 리포트를 생성하면 자동으로 저장됩니다.')+'</div>';
+      $('prismRecordsBody').innerHTML=head+'<div class="prEmpty">'+(total? '검색 결과가 없습니다.' : '저장된 기록이 없습니다.\n관리자 입력으로 리포트를 생성하면 자동으로 저장됩니다.')+'</div>';
       return;
     }
     var rows=list.map(function(r){
@@ -6982,7 +6995,7 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
           +'<button class="prRowBtn del" onclick="prismRecordsDelete(\''+r.id+'\')">삭제</button>'
         +'</div></td></tr>';
     }).join('');
-    $('prismRecordsBody').innerHTML=
+    $('prismRecordsBody').innerHTML=head+
       '<table class="prTbl"><thead><tr><th scope="col">학생 · 검사일시</th><th scope="col">응답 신뢰도</th><th scope="col">동작</th></tr></thead><tbody>'+rows+'</tbody></table>';
   };
 
@@ -6991,6 +7004,19 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     if(!r) return;
     if(!confirm('"'+r.name+'" 기록을 삭제할까요?')) return;
     window.prismStoreDelete(id); prismRecordsRender();
+  };
+  window.prismRecordsExportAndClear = function(){
+    var n=load().length; if(!n){ alert('내보낼 기록이 없습니다.'); return; }
+    window.prismRecordsBackup();
+    setTimeout(function(){
+      if(!confirm('백업 파일(PRISM_backup_….json)이 내려받아졌는지 확인하셨나요?\n확인을 누르면 이 기기의 기록 '+n+'개를 지웁니다. 파일의 «복원» 으로 다른 기기에 되살릴 수 있습니다.')) return;
+      save([]); prismRecordsRender();
+    },600);
+  };
+  window.prismRecordsResend = function(btn){
+    if(typeof window.prismPendingFlush!=='function') return;
+    if(btn){btn.disabled=true;btn.textContent='보내는 중…';}
+    window.prismPendingFlush(true).then(function(n){ alert(n?('시트에 '+n+'건이 닿았습니다.'):'아직 닿지 않았습니다. 인터넷 연결과 시트 창구를 확인해 주세요.'); prismRecordsRender(); });
   };
   window.prismRecordsClearAll = function(){
     var n=load().length; if(!n){ alert('삭제할 기록이 없습니다.'); return; }

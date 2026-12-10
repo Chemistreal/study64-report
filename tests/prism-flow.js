@@ -255,6 +255,33 @@ scene('관리자 수기 입력 저장 안내', async (browser) => {
   }
 });
 
+/* ── security-8 · 학생 첫 화면에 관리자 단추가 없다 ────────────────── */
+scene('관리자 단추와 저장 기록', async (browser) => {
+  const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 800 } });
+  const p = await ctx.newPage();
+  await gate(p, 'ok', []);
+  p.on('pageerror', () => {});
+  await p.addInitScript(() => {
+    const ans = {}; for (let q = 1; q <= 96; q++) ans[q] = 3;
+    if (!localStorage.getItem('prism_records_v1')) localStorage.setItem('prism_records_v1', JSON.stringify([
+      { id: 't1', name: '가상학생일', ts: Date.now(), answers: ans, poles: {}, qc: { level: 'high', reliability: 90 } },
+      { id: 't2', name: '가상학생이', ts: Date.now(), answers: ans, poles: {}, qc: { level: 'low', reliability: 20 } }]));
+  });
+  const fab = () => p.evaluate(() => { const b = document.getElementById('prismAdminFab');
+    return !!b && getComputedStyle(b).display !== 'none' && b.offsetWidth > 0; });
+  await p.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(500);
+  chk('학생 첫 화면에 «OMR 수기입력» 단추가 안 보인다', !(await fab()));
+  await p.goto(BASE + 'index.html#admin', { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(500);
+  chk('주소 끝에 #admin 을 붙이면 보인다', await fab());
+  await p.evaluate(() => window.prismRecordsOpen());
+  await p.waitForTimeout(300);
+  const w = await p.evaluate(() => (document.querySelector('#prismRecordsBody .prDeviceWarn') || {}).textContent || '');
+  chk('저장 기록 머리에 «이 기기에 2명» 과 «내보내고 지우기» 가 있다', /2명/.test(w) && /내보내고 지우기/.test(w), `(«${w.slice(0, 60)}»)`);
+  await ctx.close();
+});
+
 (async () => {
   const srv = spawn(process.execPath, ['-e', `
     const http=require('http'),fs=require('fs'),p=require('path');
