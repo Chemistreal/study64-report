@@ -885,6 +885,7 @@ h1{font-size:clamp(43px,7vw,82px);line-height:.96;letter-spacing:-.075em;margin:
 .s64light .s64deepAdd{color:#3c485e}
 .s64light .s64deepPair{background:#f0fbfe;border-color:#cfeaf3;color:#22516a}
 @media print{.s64deepPair{background:#fff!important;border-color:#e3e8f0!important;color:#222!important}.s64deepLead,.s64deepAdd{color:#444!important}}
+#demoBtn[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -920,7 +921,7 @@ h1{font-size:clamp(43px,7vw,82px);line-height:.96;letter-spacing:-.075em;margin:
     <p class="sub">공부 성격을 맞히는 검사에서 끝나지 않고, 학생이 어떤 조건에서 공부가 시작되고, 어떤 방식으로 이해하며, 어떤 피드백에서 성장하고, 어떤 상황에서 무너지는지를 찾는 학습 행동 진단 리포트입니다.</p>
     <div class="notice"><b>응답 기준 안내</b><br>이 검사는 좋고 나쁜 학생을 나누기 위한 검사가 아닙니다. 각 문항은 학생의 실제 학습이 어떻게 시작되고, 어디서 막히며, 어떤 방식으로 회복되는지를 보기 위한 문항입니다. 최근 1~2개월의 실제 공부 모습을 기준으로 답해주세요. 이상적인 모습보다 실제 행동에 가까운 답을 선택할수록 결과가 정확해집니다.<br><br><b>업데이트 기준</b><br>문항은 EBSi 학습유형검사, MSLQ, 자기조절학습검사, 한국교육개발원 자기조절역량 연구에서 공통적으로 다루는 사고유형, 자기주도성, 행동조절, 인지전략, 동기전략, 조력추구, 메타인지 요소를 바탕으로 새롭게 재작성했습니다. <br><br><b>해석상 확인할 점</b><br>이 리포트는 표준화 심리검사 형식보다 교육심리학 기반의 자기보고식 학습 행동 분석 도구입니다. 결과는 실제 수업 참여, 과제 수행, 틀린 문제를 다시 풀어 맞히는 과정, 복습 지속성 자료와 함께 해석할 때 가장 유용합니다.</div>
     <div class="inputRow"><input id="studentName" placeholder="학생 이름 또는 닉네임을 입력하세요" aria-label="학생 이름 또는 닉네임을 입력하세요"><button class="btn" onclick="startTest()">검사 시작</button></div>
-    <div class="actions"><button class="btn secondary" onclick="demoFill()">데모 결과 보기</button><button class="btn secondary" onclick="scrollToFrames()">논문 기반 프레임 보기</button></div>
+    <div class="actions"><button class="btn secondary" id="demoBtn" hidden onclick="demoFill()">데모 결과 보기 (가짜 답)</button><button class="btn secondary" onclick="scrollToFrames()">논문 기반 프레임 보기</button></div>
   </div>
   <aside class="glass heroSide">
     <div class="metricDeck"><div class="metric"><strong>96Q</strong><span>6영역 12극 정밀 진단</span></div><div class="metric"><strong>12극</strong><span>독립 측정 학습 성향</span></div><div class="metric"><strong>10</strong><span>교육심리학 기반 해석 프레임</span></div><div class="metric"><strong>PDF</strong><span>브라우저 인쇄로 리포트 저장 가능</span></div></div>
@@ -1312,7 +1313,49 @@ window.__demoRealistic=function(qs){
     var ans={};(qs||[]).forEach(function(q){var T=tgt[q.pole];if(T==null)T=55;var v=Math.round(T/20+(Math.random()-0.5)*0.9);if(v<1)v=1;if(v>5)v=5;ans[q.id]=v;});
     return ans;
   };
-function demoFill(){try{answers=window.__demoRealistic(questions);}catch(e){answers={};}localStorage.setItem('studyPatternAnswers',JSON.stringify(answers));startTest();calculateResult();}
+/* 데모 결과 (2026-12-10 · prism-1).
+   예전 단추는 대문 «검사 시작» 바로 밑에 있었고, 누르면 확인 없이 풀던 답을 무작위 96개로
+   덮어쓰고 그 학생 이름으로 서버에 보냈다. 시트에서는 진짜와 가려낼 수 없었다.
+   이제 · 단추는 주소에 ?demo=1 이 있을 때만 보인다
+         · 누르면 먼저 묻는다
+         · 풀던 답·이름은 그대로 두고, 가짜 답은 그리는 동안에만 잠깐 쓴다
+         · window.__PRISM_DEMO__ 가 켜진 채 그린 리포트는 보내지 않는다(adminSubmitPatchScript) */
+function demoFill(){
+  if(!window.confirm('데모 결과는 무작위로 만든 가짜 답으로 그립니다.\n\n· 지금까지 풀던 답은 그대로 남습니다\n· 선생님께 보내지 않습니다\n\n데모 결과를 볼까요?'))return false;
+  var KEY='studyPatternAnswers',keep=null,keepMem={},hadWin=Object.prototype.hasOwnProperty.call(window,'answers'),keepWin=window.answers;
+  try{keep=localStorage.getItem(KEY);}catch(e){}
+  try{keepMem=JSON.parse(JSON.stringify(answers||{}));}catch(e){keepMem={};}
+  var nameEl=document.getElementById('studentName');
+  var fake={};try{fake=window.__demoRealistic(questions);}catch(e){fake={};}
+  window.__PRISM_DEMO__=true;
+  try{
+    answers=fake;window.answers=fake;
+    try{localStorage.setItem(KEY,JSON.stringify(fake));}catch(e){}
+    if(nameEl)nameEl.value='데모 학생';
+    var p=buildResultPayload();
+    window.renderReport(p.results,p.code,p.baseCode,p.modeCode,p.base,p.mode);
+  }catch(e){console.error('[demo]',e);}
+  finally{
+    try{if(keep==null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,keep);}catch(e){}
+    try{answers=keepMem;}catch(e){}
+    if(hadWin)window.answers=keepWin;else{try{delete window.answers;}catch(e){window.answers=undefined;}}
+    window.__PRISM_DEMO__=false;
+  }
+  ['hero','progressBox','testArea','addonProgressPanel'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display='none';});
+  var rep=document.getElementById('report');if(rep)rep.style.display='block';
+  var host=document.getElementById('myCleanReport')||rep;
+  if(host&&!document.getElementById('prismDemoBanner')){
+    var b=document.createElement('div');b.id='prismDemoBanner';b.setAttribute('role','status');
+    b.style.cssText='margin:0 0 14px;padding:13px 16px;border-radius:14px;border:1px solid rgba(255,206,90,.6);background:rgba(255,206,90,.14);color:inherit;font-size:14px;line-height:1.6';
+    b.innerHTML='<b>데모 결과입니다.</b> 무작위로 만든 가짜 답으로 그렸고, 저장하거나 선생님께 보내지 않았습니다. 풀던 답은 그대로 있습니다. ';
+    var back=document.createElement('button');back.type='button';back.className='btn secondary';back.textContent='검사 화면으로 돌아가기';
+    back.style.marginLeft='6px';back.onclick=function(){location.href=location.pathname;};
+    b.appendChild(back);host.insertBefore(b,host.firstChild);
+  }
+  try{window.scrollTo({top:0,behavior:'auto'});}catch(e){}
+  return true;
+}
+(function(){try{if(new URLSearchParams(location.search).get('demo')==='1'){var show=function(){var d=document.getElementById('demoBtn');if(d)d.hidden=false;};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',show);else show();}}catch(e){}})();
 function scoreLabel(s){if(s<40)return'현재 낮은 활성';if(s<55)return'보조 성향';if(s<70)return'약한 우세';if(s<85)return'뚜렷한 우세';if(s<95)return'강한 우세';return'과잉 가능성'}
 function poleScore(axis,pole){const arr=questions.filter(q=>q.axis===axis&&q.pole===pole).map(q=>Number(answers[q.id]||0));const avg=arr.reduce((a,b)=>a+b,0)/arr.length;return Math.round(avg/5*100)}
 function buildResultPayload(){const results={};let code='';Object.keys(axisMap).forEach(axis=>{const m=axisMap[axis];const l=poleScore(axis,m.leftPole), r=poleScore(axis,m.rightPole);const side=l>=r?'left':'right';results[axis]={left:l,right:r,side,diff:Math.abs(l-r),chosen:side==='left'?m.left:m.right,code:side==='left'?m.leftCode:m.rightCode};code+=results[axis].code;});const baseCode=code.slice(0,4);const modeCode=code.slice(4);const base=baseTypes[baseCode]||'복합 학습형';const mode=modeTypes[modeCode]||'복합 모드';return {results,code,baseCode,modeCode,base,mode};}
@@ -3339,7 +3382,8 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
       scores:axisScorePayload(results),
       summary:summaryText(results,base,mode),
       reliability,
-      browserInfo:browserInfo()
+      browserInfo:browserInfo(),
+      demo:!!window.__PRISM_DEMO__
     };
   }
   function removeAdminUi(){
@@ -3351,6 +3395,7 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
   function alreadySubmitted(payload){return !!localStorage.getItem(SUBMITTED_PREFIX+payload.resultFingerprint)}
   async function sendPayload(payload,manual,onDone){
     if(!payload||submitting)return;
+    if(payload.demo){ if(typeof onDone==='function') onDone(false,'demo'); return; }   /* 데모 표시가 붙은 것은 어떤 길로도 안 보낸다 */
     if(!manual&&alreadySubmitted(payload)){ if(typeof onDone==='function') onDone(true,'dup'); return; }
     submitting=true;
     try{
@@ -3375,8 +3420,11 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     if(typeof window.renderReport==='function'&&!window.renderReport._adminSubmitPatch){
       const prev=window.renderReport;
       window.renderReport=renderReport=function(results,code,baseCode,modeCode,base,mode){
+        /* 데모로 그린 리포트는 보내지 않는다(prism-1). 깃발은 그리는 그 순간에 읽는다 -
+           보내기는 0.9초 뒤라 그때는 데모 깃발이 이미 내려가 있다. */
+        const isDemo=!!window.__PRISM_DEMO__;
         const out=prev.apply(this,arguments);
-        if(window.__ADMIN_RESTORE_MODE__ || new URLSearchParams(location.search).get('adminRestore')==='1'){
+        if(isDemo || window.__ADMIN_RESTORE_MODE__ || new URLSearchParams(location.search).get('adminRestore')==='1'){
           removeAdminUi();
           return out;
         }
@@ -3609,12 +3657,7 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     if(tier==='lower') return 3;
     return 4;
   }
-  window.demoFill=function(){
-    const qs=getQuestions(); window.answers=window.__demoRealistic(qs);
-    safe(()=>localStorage.setItem('studyPatternAnswers',JSON.stringify(window.answers)));
-    if(typeof startTest==='function')startTest();
-    setTimeout(()=>{if(typeof calculateResult==='function')calculateResult();},60);
-  };
+  /* demoFill 은 맨 앞 정의 하나만 둔다(2026-12-10 · prism-1). 여기서 덮어쓰던 판은 풀던 답을 지웠다. */
   window.scrollToFrames=function(){
     const report=$('report');
     const target=$('frameSection')||$('frameUseV25')||$('refsSection')||$('eduFrames')||$('frames');
@@ -3778,12 +3821,7 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     if(tier==='middle') return 4;
     return 3;
   }
-  window.demoFill=function(){
-    const qs=getQuestionsSafe(); window.answers=window.__demoRealistic(qs);
-    try{answers=window.answers; localStorage.setItem('studyPatternAnswers',JSON.stringify(window.answers));}catch(e){}
-    if(typeof startTest==='function')startTest();
-    setTimeout(()=>{if(typeof calculateResult==='function')calculateResult();},80);
-  };
+  /* demoFill 은 맨 앞 정의 하나만 둔다(2026-12-10 · prism-1). */
   window.scrollToFrames=function(){
     const report=$('report'); const resultVisible=report&&getComputedStyle(report).display!=='none';
     if(resultVisible){

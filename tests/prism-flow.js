@@ -116,6 +116,65 @@ scene('꾸민 결과 링크 (#s64 의 b · m · c · n)', async (browser) => {
   await ctx.close();
 });
 
+/* 이름을 넣고 검사를 시작해 n 문항을 답한다(보기 단추를 누르는 것과 같은 길) */
+async function answerSome(p, name, n, pick) {
+  await p.fill('#studentName', name);
+  await p.evaluate(() => window.startTest());
+  await p.waitForTimeout(300);
+  await p.evaluate(([n, pk]) => {
+    for (let i = 1; i <= n; i++) window.selectAnswer(i, pk ? ((i * 7) % 5) + 1 : 4);
+  }, [n, !!pick]);
+  await p.waitForTimeout(200);
+}
+const stored = p => p.evaluate(() => {
+  try { return JSON.parse(localStorage.getItem('studyPatternAnswers') || '{}'); } catch (e) { return {}; }
+});
+
+/* ── prism-1 · 데모 단추가 풀던 답을 지우지도, 보내지도 않는다 ─────── */
+scene('데모 결과 보기', async (browser) => {
+  const ctx = await browser.newContext({ serviceWorkers: 'block' });
+  const p = await ctx.newPage();
+  const sent = [];
+  await gate(p, 'ok', sent);
+  p.on('pageerror', () => {});
+  await p.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(600);
+  const hidden = await p.evaluate(() => { const b = document.getElementById('demoBtn');
+    return !b || b.hidden || getComputedStyle(b).display === 'none'; });
+  chk('대문에는 데모 단추가 안 보인다(?demo=1 일 때만)', hidden);
+
+  await answerSome(p, '테스트갑', 40, true);
+  const before = await stored(p);
+  chk('40문항을 답해 두었다', Object.keys(before).length === 40, `(${Object.keys(before).length}개)`);
+
+  await p.goto(BASE + 'index.html?demo=1', { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(600);
+  let asked = 0;
+  p.once('dialog', d => { asked++; d.dismiss(); });
+  await p.click('#demoBtn');
+  await p.waitForTimeout(400);
+  const afterNo = await stored(p);
+  chk('누르면 먼저 묻는다', asked === 1, `(확인창 ${asked}번)`);
+  chk('«아니오» 면 아무것도 안 바뀐다', JSON.stringify(afterNo) === JSON.stringify(before)
+      && !(await p.evaluate(() => !!document.getElementById('myCleanReport'))));
+
+  p.once('dialog', d => { asked++; d.accept(); });
+  await p.click('#demoBtn');
+  await p.waitForTimeout(3500);
+  const after = await stored(p);
+  const r = await p.evaluate(() => ({
+    report: !!document.getElementById('myCleanReport'),
+    banner: !!document.getElementById('prismDemoBanner'),
+    head: (document.getElementById('myCleanReport') || {}).textContent || '',
+  }));
+  chk('데모 리포트가 그려지고 «데모» 띠가 붙는다', r.report && r.banner);
+  chk('풀던 답 40개가 한 칸도 안 바뀐다', JSON.stringify(after) === JSON.stringify(before),
+      `(저장된 답 ${Object.keys(after).length}개)`);
+  chk('데모 리포트에 학생 이름이 안 실린다', r.head.indexOf('테스트갑') < 0);
+  chk('데모는 서버로 보내지 않는다', sent.length === 0, `(${sent.length}건)`);
+  await ctx.close();
+});
+
 (async () => {
   const srv = spawn(process.execPath, ['-e', `
     const http=require('http'),fs=require('fs'),p=require('path');
