@@ -93,6 +93,35 @@ function runRuntimeChecks() {
     check('트랙 적합도 행 4개', D.querySelectorAll('#s64TrackInner .s64cmpRow').length === 4, D.querySelectorAll('#s64TrackInner .s64cmpRow').length+'개');
   } catch (e) { no('renderReport 실행', e.message.slice(0,80)); }
 
+  // ---- 4-1. «지금 할 일» 네 자리가 같은 극을 말한다 (2026-12-10 · prism-4) ----
+  //   예전에는 가장 낮은 극을 고르고도 «1~2주» · «이번 2~3주» 표가 축 6개를 키로 읽어,
+  //   상황반응이 낮은 아이에게 짝 극(계획실행)의 처방이 나갔다.
+  section('«지금 할 일» 네 자리 = 가장 낮은 극');
+  try {
+    const PA = W.PRISM_POLE_ACTION || {};
+    const KEYS = {understanding:['deep','practice'],execution:['plan','situational'],autonomy:['self','structured'],help:['ask','solve'],errorStyle:['complete','trial'],motivation:['future','feedback']};
+    check('극 처방표 12칸', Object.keys(PA).length === 12, Object.keys(PA).length + '칸');
+    const txt = sel => { const el = D.querySelector(sel); return el ? el.textContent.replace(/\s+/g, ' ') : ''; };
+    for (const a of AX) for (let side = 0; side < 2; side++) {
+      const key = KEYS[a][side];
+      const p = {}; for (const b of AX) p[b] = [80, 80];
+      p[a] = side === 0 ? [20, 80] : [80, 20];
+      W.renderReport(build(p), 'x', 'x', 'x', '복합 학습형', '복합 모드');
+      const act = (PA[key] || {}).act || '@없음@';
+      const todo = [...D.querySelectorAll('#myCleanReport .s64sumItem')].map(e => e.textContent).find(t => /지금 할 일/.test(t)) || '';
+      const spots = {
+        '지금 할 일': todo.replace(/\s+/g, ' '),
+        '내일부터 한 가지': txt('#myCleanReport .s64synthCard.step'),
+        '1~2주': txt('#myCleanReport .s64plBlk'),
+        '이번 2~3주': txt('#myCleanReport .s64action'),
+      };
+      const miss = Object.keys(spots).filter(k => spots[k].indexOf(act) < 0);
+      check(`${key} 가 가장 낮으면 네 자리가 모두 그 극 처방`, miss.length === 0, miss.join(', '));
+    }
+    const cp = (PA.complete || {}).act || '';
+    check('완성추구가 낮을 때 «이만하면 제출» 이 안 나간다', cp && cp.indexOf('제출') < 0, cp);
+  } catch (e) { no('«지금 할 일» 검사', e.message.slice(0,80)); }
+
   // ---- 5. QC 분석기 행동 ----
   section('QC 분석기 행동');
   if (typeof W.prismQC_analyze === 'function') {

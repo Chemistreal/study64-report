@@ -5471,7 +5471,8 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     var c3=POLE12.map(function(p){return {p:p,sc:poleScore12(r,p)};}).sort(function(a,b){return b.sc-a.sc;});
     var concl=pick(['한마디로, 이 아이는 ','종합하면 이 아이는 '],5)+'<b>'+esc(c3[0].p.name)+'</b>·<b>'+esc(c3[1].p.name)+'</b>·<b>'+esc(c3[2].p.name)+'</b>, 이 세 극이 또렷한 학습자이고, '+(S64GOAL==='auto'?'현재 성향상 ':'선택하신 진로 기준으로 ')+t.k+' 방향의 적합도가 '+t.fit+'%입니다.';
     var wkP2=weakestSupportPole(r),wsc2=poleScore12(r,wkP2);
-    var todo=(wsc2>=73)?'지금 가장 먼저 할 일: 지금은 보강이 급한 약점이 없습니다. 가장 강한 극을 한 단계 더 깊이 밀어붙이세요.':('지금 가장 먼저 할 일: '+wkP2.name+'을(를) 끌어올리는 작은 규칙 하나를 정해 <b>2~3주간 반복</b>하기.');
+    var wa2=poleAct(wkP2);
+    var todo=(wsc2>=73)?'지금 가장 먼저 할 일: 지금은 보강이 급한 약점이 없습니다. 가장 강한 극을 한 단계 더 깊이 밀어붙이세요.':('지금 가장 먼저 할 일: <b>\u300c'+esc(wkP2.name)+'\u300d'+poleVerb(wkP2)+'</b>. '+esc(wa2.act)+' (<b>2~3주간 반복</b>)'+(wa2.note?' · '+esc(wa2.note)+'.':''));
     var hope='이 아이의 가장 큰 가능성은 '+imeta(r,ord[0]).t+' 힘입니다. 이 강점을 중심에 두고 설계하면 가장 빠르게 자랍니다.';
     return '<p class="s64hope"><span class="s64hopeK">가장 큰 가능성</span>'+hope+'</p>'
       +'<div class="s64sumGrid">'
@@ -5796,14 +5797,32 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
       {g:'중3',focus:'자기소개서·면접/구술을 마무리하고 지원을 준비합니다',comp:'-',mile:'면접에서 자기 학습 과정을 설득력 있게 전달하는가'}
     ],books:'수학은 개념원리·쎈 → RPM·일품 → 최상위로 중등 심화를 자기주도로 다지고, 과학은 중등 과학 심화 후 고등 화학1·물리1로 개념을 넓힙니다. 다만 과학고는 지필 난도보다 「설명·구술」과 학생부 일관성이 당락을 가르니, 배운 것을 자기 말로 설명하는 연습과 탐구·독서 기록이 더 중요합니다.'}
   };
-  var W90={
-    understanding:{h:'매일 개념 1개를 「왜 그런지」 자기 말로 설명·기록하기',c:'설명 노트가 하루 1줄 이상 쌓였는가'},
-    execution:{h:'같은 시간·같은 분량의 작은 루틴 1개 고정하기',c:'주간 계획 이행률이 70%를 넘었는가'},
-    autonomy:{h:'그날 공부 순서를 스스로 정하고 끝나면 셀프 점검하기',c:'시키기 전에 다음 할 일을 먼저 정했는가'},
-    help:{h:'막히면 10분 자력 시도 후 질문하는 규칙 세우기',c:'질문 전 시도 기록이 남아 있는가'},
-    errorStyle:{h:'틀린 문제마다 원인 한 줄 메모 + 재풀이하기',c:'오답 노트에 원인이 적혀 있는가'},
-    motivation:{h:'주간 작은 목표 1개와 달성 보상을 정하기',c:'주간 목표를 끝까지 따라갔는가'}
+  /* ===== «지금 할 일» 표: 극 12개 한 벌 (2026-12-10 · prism-4, 선생님 결정) =====
+     예전에는 «가장 낮은 극» 을 고르고도 «1~2주»(W90) · «이번 2~3주»(buildAction) 표는 축 6개를
+     키로 읽었다. 그래서 상황반응이 낮은 아이에게 짝 극(계획실행)의 «같은 시간·같은 분량 루틴» 이,
+     완성추구가 낮은 아이에게 완벽주의를 줄일 때 쓰는 «이만하면 제출» 이 나갔다.
+     이제 네 자리(지금 할 일 · 내일부터 한 가지 · 1~2주 · 이번 2~3주)가 모두 이 표를 읽는다.
+       kind 'grow' : 낮으면 끌어올릴 극
+       kind 'tool' : 낮다는 것이 «그 자극에 덜 기대는 편» 이라는 뜻인 극(상황반응 · 외부구조 · 즉시피드백).
+                     약점이라 하지 않고 «써 볼 장치» 로 말한다. 이 셋을 «올릴 극» 으로 볼지는
+                     선생님이 바꿀 수 있다(kind 만 고치면 된다). */
+  var POLE_ACTION={
+    deep:{kind:'grow',act:'새 개념을 배우면 「왜 그렇게 되는지」를 한 문장으로 말해 보게 하기',chk:'그날 배운 개념 1개의 「왜」가 노트에 한 줄 남았는가'},
+    practice:{kind:'grow',act:'이해한 유형을 다음 날 한 번 더 풀어 보는 짧은 복습 고리 만들기',chk:'전날 푼 유형을 다음 날 다시 맞혔는가'},
+    plan:{kind:'grow',act:'공부를 시작하기 전에 오늘 할 일 세 가지와 순서를 스스로 적게 하기(처음엔 함께)',chk:'적어 둔 세 가지 가운데 몇 개를 끝냈는가(7일 중 며칠)'},
+    situational:{kind:'tool',act:'주 1회 시간을 재고 푸는 짧은 실전 세트(15~20분)로 시험장 같은 긴장을 미리 겪어 보기',chk:'시간 안에 끝낸 세트 수와 그때 틀린 문제를 적어 두었는가',note:'마감·압박이 있어야 몰입하는 성향이 낮다는 뜻이라 약점은 아닙니다. 시험장의 긴장만 미리 연습해 두면 됩니다'},
+    self:{kind:'grow',act:'「오늘 뭐부터 할래?」를 먼저 묻고 스스로 고르게 하기',chk:'시키기 전에 다음 할 일을 먼저 말했는가'},
+    structured:{kind:'tool',act:'「하루 한 가지만 같은 시간에」 같은 아주 가벼운 틀 하나를 함께 정하기',chk:'정한 틀을 7일 중 며칠 지켰는가',note:'과제·마감·점검 같은 바깥 틀에 덜 기대는 편이라는 뜻입니다. 스스로 움직이는 힘이 받쳐 주면 약점이 아닙니다'},
+    ask:{kind:'grow',act:'「오늘 뭐가 제일 헷갈렸어?」를 매일 한 번 묻고, 그것을 다음 수업 질문으로 가져가게 하기',chk:'헷갈린 것 한 가지를 질문으로 가져갔는가'},
+    solve:{kind:'grow',act:'「10분 혼자 해 보고 안 되면 묻기」 선을 정해 혼자 버티는 시간 주기',chk:'질문하기 전에 어디까지 시도했는지 적혀 있는가'},
+    complete:{kind:'grow',act:'다 푼 뒤 2분 검산하고, 틀린 문제는 「왜 틀렸는지」 한 줄로 정리해 마무리하기',chk:'오답 옆에 원인 한 줄이 적혀 있는가'},
+    trial:{kind:'grow',act:'틀려도 괜찮은 열린 문제를 주고 「일단 해 보는」 경험 늘리기',chk:'확신이 없어도 먼저 손을 댄 문제가 있었는가'},
+    future:{kind:'grow',act:'큰 목표를 이번 달·이번 단원의 가까운 이정표로 쪼개 주기',chk:'이번 주 이정표를 기억하고 따라갔는가'},
+    feedback:{kind:'tool',act:'공부한 만큼 바로 확인되는 짧은 점검(5문항)을 하루 한 번 넣어 성취를 눈으로 보게 하기',chk:'그날 점검 결과를 바로 확인했는가',note:'작은 보상이 있어야 움직이는 성향이 낮다는 뜻이라 약점은 아닙니다. 짧은 확인을 장치로 쓰면 됩니다'}
   };
+  try{window.PRISM_POLE_ACTION=JSON.parse(JSON.stringify(POLE_ACTION));}catch(e){}
+  function poleAct(p){return POLE_ACTION[p&&p.key]||{kind:'grow',act:'',chk:''};}
+  function poleVerb(p){return poleAct(p).kind==='tool'?' 장치':' 보강';}
   var T90={
     yeongjae:['주 1회 낯선 고난도 문제를 시간제한 없이 끝까지 풀어 보기','월 1회 시간제한(예: 90분) 모의로 비정형 문제 재현성 점검하기'],
     jasago:['주 1회 읽은 책·활동을 「내 생각」으로 한 문단 써 보기','월 1회 자기소개 핵심 문장을 말로 설명해 보기'],
@@ -5813,10 +5832,10 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
   function buildPlan(r){
     var tracks=computeTracks(r);var t=topTrack(tracks,S64GOAL);var plan=TRACK_PLAN[t.id]||TRACK_PLAN.yeongjae;
     var order=AX.slice().sort(function(a,b){return vmax(r,b)-vmax(r,a);});var weakP=weakestSupportPole(r),weak=weakP.ax;
-    var w=W90[weak],tk=T90[t.id]||T90.yeongjae;
+    var w=poleAct(weakP),tk=T90[t.id]||T90.yeongjae;
     var roadLead='이 로드맵은 큰 뼈대입니다. 강점을 출발점으로 삼아 학년별 계획을 스스로 짜 보게 하되, 가장 약한 「'+esc(weakP.name)+'」만은 한 학기에 하나씩, 매주 한 번 같이 점검해 주세요.';
     var grades=plan.grades.map(function(x){return '<div class="s64plStep"><div class="s64plG">'+esc(x.g)+'</div><div class="s64plBody"><p><b>학습 초점</b> '+esc(x.focus)+'</p><p><b>경시</b> '+esc(x.comp)+'</p><p class="s64plMile"><b>측정</b> '+esc(x.mile)+'</p></div></div>';}).join('');
-    var blocks='<div class="s64plBlk"><span class="s64plBk">1~2주</span><div><p><b>'+esc(weakP.name)+' 보강</b>: '+esc(w.h)+'</p><p class="s64plChk">측정 · '+esc(w.c)+'</p></div></div>'
+    var blocks='<div class="s64plBlk"><span class="s64plBk">1~2주</span><div><p><b>'+esc(weakP.name)+poleVerb(weakP)+'</b>: '+esc(w.act)+'</p><p class="s64plChk">측정 · '+esc(w.chk)+'</p></div></div>'
       +'<div class="s64plBlk"><span class="s64plBk">3~6주</span><div><p>'+esc(tk[0])+'</p></div></div>'
       +'<div class="s64plBlk"><span class="s64plBk">7~12주</span><div><p>'+esc(tk[1])+'</p><p class="s64plChk">12주 뒤 · '+esc(weakP.name)+'과(와) 목표 트랙 적합이 올랐는지 재점검</p></div></div>';
     var medCallout=(t.id==='jasago')?('<div class="s64plSect s64plMed"><div class="s64plTlHead">이공계·메디컬을 함께 본다면</div><p style="margin:8px 0 0;font-size:14px;line-height:1.72">위 로드맵은 종합·인문 전사고까지 아우르는 큰 틀입니다. 이공계·메디컬을 노린다면 중2 8월 화학·물리 대회까지는 영재고 트랙과 비슷하게 개념을 다진 뒤, 영재고 대비반 대신 자사 준비로 분기합니다. 화학은 대회에서 쌓은 개념 위에 <b>수능특강 → 수능완성 → 교육청·평가원 모의고사 → 수능</b> 순으로 응용 문제풀이를 넓혀 갑니다.</p></div>'):'';
@@ -5839,18 +5858,10 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
 
   /* ===== 2~3주 액션 / 상담 질문 / 오해 교정 / 방법론 ===== */
   function buildAction(r){
-    var order=AX.slice().sort(function(a,b){return vmax(r,b)-vmax(r,a);});var weakP=weakestSupportPole(r),weak=weakP.ax;
-    var map={
-      understanding:[['개념을 「왜 그런지」 한 줄로 직접 설명해 보기','노트 한쪽에 그날 배운 핵심 1개를 자기 말로 적었는가'],['배운 걸 누군가에게 가르치듯 말해 보기','설명이 막힘 없이 한 번에 이어졌는가']],
-      execution:[['매일 같은 시간·같은 분량의 작은 루틴 1개 고정','계획표의 그 한 칸을 7일 중 며칠 지켰는가'],['하루 할 일을 3개로 줄여 반드시 끝내기','정한 3개를 끝낸 날이 며칠인가']],
-      autonomy:[['오늘 공부 순서를 스스로 정하고 끝나면 점검','누가 시키기 전에 다음 할 일을 먼저 정했는가'],['주간 목표를 스스로 세우고 일요일에 자기 점검','스스로 세운 목표를 며칠 따라갔는가']],
-      help:[['막히면 10분 혼자 시도 → 그다음 질문하는 규칙','질문 전에 어디까지 시도했는지 적었는가'],['질문할 때 「어디까지 했고 무엇이 막혔는지」 말하기','질문이 구체적으로 바뀌었는가']],
-      errorStyle:[['틀린 문제에 「왜 틀렸는지」 한 줄 메모 후 다시 풀기','오답 노트에 원인 한 줄이 적혀 있는가'],['제출 전 2분 검산 습관 만들기','검산으로 잡아낸 실수가 있었는가']],
-      motivation:[['주간 작은 목표 1개와 달성 시 보상 정하기','이번 주 목표를 끝까지 기억하고 따라갔는가'],['오늘 한 일을 저녁에 한 줄로 기록하기','기록이 일주일에 며칠 쌓였는가']]
-    };
-    var m=pick(map[weak],50);
-    return '<div class="s64action"><div class="s64actK">이번 2~3주, 이것만</div><p class="s64actDo"><b>'+esc(weakP.name)+' 보강 →</b> '+esc(m[0])+'</p><p class="s64actCheck"><b>확인법:</b> '+esc(m[1])+'</p></div>';
+    var weakP=weakestSupportPole(r),w=poleAct(weakP);
+    return '<div class="s64action"><div class="s64actK">이번 2~3주, 이것만</div><p class="s64actDo"><b>'+esc(weakP.name)+poleVerb(weakP)+' →</b> '+esc(w.act)+'</p><p class="s64actCheck"><b>확인법:</b> '+esc(w.chk)+'</p>'+(w.note?'<p class="s64actCheck">'+esc(w.note)+'.</p>':'')+'</div>';
   }
+
   function buildConsult(r){
     var tracks=computeTracks(r);var t=topTrack(tracks,S64GOAL);
     var order=AX.slice().sort(function(a,b){return vmax(r,b)-vmax(r,a);});var weakP=weakestSupportPole(r),weak=weakP.ax;
@@ -6077,20 +6088,7 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     complete:'끝까지 다듬어 마무리하는 힘', trial:'틀려도 일단 부딪쳐 보는 도전',
     future:'먼 목표를 보고 지금을 버티는 힘', feedback:'더디게 가는 일도 버티는 동력'
   };
-  var POLE_FIRSTSTEP={
-    deep:'새 개념을 배우면 「왜 그렇게 되는지」를 한 문장으로 말해 보게 하기',
-    practice:'이해한 유형을 다음 날 한 번 더 풀어 보는 짧은 복습 고리 만들기',
-    plan:'오늘 할 일의 순서를 스스로 정해 보게 하기(처음엔 함께)',
-    situational:'정답이 정해지지 않은 열린 문제를 가끔 던져 그 자리에서 풀어 보게 하기',
-    self:'「오늘 뭐부터 할래?」를 먼저 묻고 스스로 고르게 하기',
-    structured:'「하루 한 가지만 같은 시간에」 같은 아주 가벼운 틀 하나 정하기',
-    ask:'「오늘 뭐가 제일 헷갈렸어?」를 매일 한 번 물어 주기',
-    solve:'「이만큼 해 보고 안 되면 물어보기」 선을 정해 혼자 버티는 시간 주기',
-    complete:'시간을 정해 「이만하면 제출」하는 연습 시키기',
-    trial:'틀려도 괜찮은 열린 문제로 「일단 해 보는」 경험 늘리기',
-    future:'큰 목표를 이번 달·이번 단원의 가까운 이정표로 쪼개 주기',
-    feedback:'작은 목표를 자주 두고 달성을 바로 확인하게 하기'
-  };
+  /* POLE_FIRSTSTEP 표는 위 POLE_ACTION 으로 합쳤다(2026-12-10 · prism-4). */
   function buildPoleSynthesis(r){
     if(!r)return '';
     var arr=POLE12.map(function(p){return {p:p,sc:poleScore12(r,p)};}).sort(function(a,b){return b.sc-a.sc;});
@@ -6099,8 +6097,8 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     var lead='이 아이를 움직이는 가장 강한 세 가지는 <b>'+esc(t1.name)+'</b>, <b>'+esc(t2.name)+'</b>, <b>'+esc(t3.name)+'</b>입니다.';
     var lvl=wsc<50?'weak':(wsc<73?'grow':'none');
     var gHead=lvl==='weak'?'가장 먼저 받쳐 줄 곳':(lvl==='grow'?'한 걸음 더 끌어올릴 곳':'약한 극이 없습니다');
-    var gBody=(lvl==='none')?('가장 낮은 \u300c'+esc(wk.name)+'\u300d도 '+wsc+'점(강함)입니다. 지금은 약점 보강보다 강점을 더 깊이 밀어붙일 때입니다.'):('\u300c'+esc(wk.name)+'\u300d('+wsc+') '+esc(POLE_WEAK[wk.key]||'')+(lvl==='grow'?' · 이미 보통 이상이라 급하진 않습니다':''));
-    var sBody=(lvl==='none')?('지금은 보강할 약점이 없습니다. 가장 강한 \u300c'+esc(t1.name)+'\u300d, 이 강점을 한 단계 더 깊은 문제로 밀어붙여 보세요.'):esc(POLE_FIRSTSTEP[wk.key]||'');
+    var gBody=(lvl==='none')?('가장 낮은 \u300c'+esc(wk.name)+'\u300d도 '+wsc+'점(강함)입니다. 지금은 약점 보강보다 강점을 더 깊이 밀어붙일 때입니다.'):('\u300c'+esc(wk.name)+'\u300d('+wsc+') '+esc(POLE_WEAK[wk.key]||'')+(lvl==='grow'?' · 이미 보통 이상이라 급하진 않습니다':'')+(poleAct(wk).note?' · '+esc(poleAct(wk).note):''));
+    var sBody=(lvl==='none')?('지금은 보강할 약점이 없습니다. 가장 강한 \u300c'+esc(t1.name)+'\u300d, 이 강점을 한 단계 더 깊은 문제로 밀어붙여 보세요.'):esc(poleAct(wk).act);
     return '<div class="s64synth"><div class="s64synthLabel">한눈에 · 이 리포트의 핵심</div>'
       +'<p class="s64synthLead">'+lead+'</p>'
       +'<div class="s64synthRow">'
