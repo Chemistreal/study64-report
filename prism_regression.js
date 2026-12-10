@@ -147,6 +147,21 @@ function runRuntimeChecks() {
     check('극 세기 이름에 성적 서열 말(최상위·극상위·정점·탁월)이 없다', bands.length === 12 && !bands.some(t => /최상위|극상위|정점|탁월/.test(t)), bands.join(','));
   } catch (e) { no('트랙 구간 검사', e.message.slice(0,80)); }
 
+  // ---- 4-3. 높게만 답하는 응답 · 상황반응 해석 (2026-12-10 · prism-9 첫 판) ----
+  section('높게만 답한 응답 · 해석이 문항과 맞는가');
+  try {
+    const hi = {}; for (const a of AX) hi[a] = [92, 84];
+    W.renderReport(build(hi), 'x', 'x', 'x', '복합 학습형', '복합 모드');
+    check('12극 평균이 80 이상이면 «높이보다 모양을 보세요» 가 뜬다', D.querySelectorAll('#myCleanReport .s64acq').length >= 1, D.querySelectorAll('#myCleanReport .s64acq').length + '곳');
+    check('모든 극 옆에 «내 평균 대비» 가 붙는다', D.querySelectorAll('#myCleanReport .s64poleRel').length === 12, D.querySelectorAll('#myCleanReport .s64poleRel').length + '개');
+    W.renderReport(build(SEOJUN), 'x', 'x', 'x', '복합 학습형', '복합 모드');
+    check('평균이 80 아래면 띄우지 않는다', D.querySelectorAll('#myCleanReport .s64acq').length === 0, null);
+    const sit = [...D.querySelectorAll('#myCleanReport .s64pole')].map(e => e.textContent).find(t => /상황반응/.test(t)) || '';
+    check('상황반응 카드가 문항이 잰 것(압박 앞 몰입)을 말한다', /압박이 있을 때 몰입하는가/.test(sit), sit.slice(0, 40));
+    const qText = (HTML.match(/\{id:\d+,text:'[^']+',axis:'execution',pole:'situational'/g) || []).join(' ');
+    check('상황반응 문항 8개가 압박·마감·컨디션을 묻는다(해석의 바탕)', (qText.match(/마감|시험|압박|경쟁|긴장|위기|컨디션|몰입|집중/g) || []).length >= 8, null);
+  } catch (e) { no('응답 경향 검사', e.message.slice(0,80)); }
+
   // ---- 5. QC 분석기 행동 ----
   section('QC 분석기 행동');
   if (typeof W.prismQC_analyze === 'function') {

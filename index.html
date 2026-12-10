@@ -904,6 +904,10 @@ h1{font-size:clamp(43px,7vw,82px);line-height:.96;letter-spacing:-.075em;margin:
 .prismNameMsg[hidden]{display:none}
 .noticeFold{margin-top:14px}.noticeFold>summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px 0}.noticeFold .notice{margin-top:8px}
 #prismResume:empty{display:none}
+.s64acq{margin:0 0 14px;padding:12px 15px;border-radius:14px;border:1px solid rgba(255,206,90,.55);background:rgba(255,206,90,.12);font-size:14px;line-height:1.65}
+.s64poleRel{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap}
+.s64poleMeasures{margin:6px 0 0;font-size:13px;line-height:1.6;color:var(--muted)}
+@media print{.s64acq{border-color:#c9a227!important;background:#fff8e1!important;color:#333!important}}
 #prismResume{margin-top:14px;padding:14px 15px;border-radius:16px;border:1px solid rgba(119,255,214,.45);background:rgba(119,255,214,.08);font-size:14px;line-height:1.6}
 #prismResume .btn{margin:10px 8px 0 0;padding:11px 18px;font-size:14px}
 .q.missing{border-color:#ff9aa5!important;box-shadow:0 0 0 3px rgba(255,154,165,.35)!important}
@@ -5523,7 +5527,7 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     var wa2=poleAct(wkP2);
     var todo=(wsc2>=73)?'지금 가장 먼저 할 일: 지금은 보강이 급한 약점이 없습니다. 가장 강한 극을 한 단계 더 깊이 밀어붙이세요.':('지금 가장 먼저 할 일: <b>\u300c'+esc(wkP2.name)+'\u300d'+poleVerb(wkP2)+'</b>. '+esc(wa2.act)+' (<b>2~3주간 반복</b>)'+(wa2.note?' · '+esc(wa2.note)+'.':''));
     var hope='이 아이의 가장 큰 가능성은 '+imeta(r,ord[0]).t+' 힘입니다. 이 강점을 중심에 두고 설계하면 가장 빠르게 자랍니다.';
-    return '<p class="s64hope"><span class="s64hopeK">가장 큰 가능성</span>'+hope+'</p>'
+    return acqBanner(r)+'<p class="s64hope"><span class="s64hopeK">가장 큰 가능성</span>'+hope+'</p>'
       +'<div class="s64sumGrid">'
       +'<div class="s64sumItem"><span class="s64sumK">한 줄 결론</span><p>'+concl+'</p></div>'
       +'<div class="s64sumItem"><span class="s64sumK">권장 우선 트랙</span><p><b>'+esc(t.k)+'</b> · <b>'+fitBand(t).label+'</b>'+(trustOk(window.__S64TRUST__)?'':' (참고용)')+'<span style="display:block;margin-top:6px;font-size:12.5px;color:var(--muted);line-height:1.55">'+esc(fitBand(t).why)+'</span>'+yjLine+jsLine+'</p></div>'
@@ -6155,7 +6159,7 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     deep:'수업에서 새 공식을 만나면 \u300c이게 왜 이렇게 되는데요?\u300d가 먼저 나옵니다.',
     practice:'한 유형을 잡으면 비슷한 문제를 몇 번이고 더 풀어 보며 손에 익힙니다.',
     plan:'공부를 시작하기 전에 \u300c오늘 뭐부터 어떤 순서로\u300d를 먼저 정해 두고 움직입니다.',
-    situational:'예상 못 한 문제가 나와도 당황하지 않고 그 자리에서 이리저리 길을 찾습니다.',
+    situational:'시험이나 마감이 다가오면 집중이 확 올라와, 짧은 시간에 몰아서 많이 해냅니다.',
     self:'시키지 않아도 \u300c이건 내가 더 봐야겠다\u300d며 다음 할 일을 스스로 찾아 나섭니다.',
     structured:'시간표와 마감이 분명히 정해져 있을 때 가장 안정적으로 굴러갑니다.',
     ask:'조금만 헷갈려도 \u300c이거 이렇게 푸는 거 맞아요?\u300d 하고 바로 확인하러 옵니다.',
@@ -6169,7 +6173,7 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     deep:'원리를 끝까지 파고들어 한 번 이해한 건 오래 가는 힘',
     practice:'반복으로 탄탄히 다져 시험장에서도 안정적인 힘',
     plan:'스스로 계획을 세워 끝까지 밀고 가는 힘',
-    situational:'변수 앞에서도 그 자리에서 유연하게 풀어내는 힘',
+    situational:'시험·마감 같은 압박 앞에서 집중을 끌어올리는 힘',
     self:'시키지 않아도 스스로 끌고 가는 힘',
     structured:'주어진 틀 안에서 흔들림 없이 따라가는 안정감',
     ask:'막히면 묻고 확인해 오해를 쌓지 않는 힘',
@@ -6181,11 +6185,11 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
   };
   var POLE_WEAK={
     deep:'원리까지 파고드는 깊이', practice:'이해한 걸 반복으로 굳히는 습관',
-    plan:'스스로 계획을 세우는 힘', situational:'변수에 유연하게 대응하는 힘',
+    plan:'스스로 계획을 세우는 힘', situational:'시험·마감 같은 압박 앞에서 집중을 끌어올리는 힘',
     self:'스스로 끌고 가는 힘', structured:'흔들릴 때 붙들어 줄 최소한의 틀',
     ask:'막힐 때 묻고 확인하는 습관', solve:'막혀도 스스로 버티는 끈기',
     complete:'끝까지 다듬어 마무리하는 힘', trial:'틀려도 일단 부딪쳐 보는 도전',
-    future:'먼 목표를 보고 지금을 버티는 힘', feedback:'더디게 가는 일도 버티는 동력'
+    future:'먼 목표를 보고 지금을 버티는 힘', feedback:'작은 성취·즉각 확인에서 힘을 얻는 반응'
   };
   /* POLE_FIRSTSTEP 표는 위 POLE_ACTION 으로 합쳤다(2026-12-10 · prism-4). */
   function buildPoleSynthesis(r){
@@ -6229,9 +6233,18 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     }
     return text;
   }
+  /* 높게만 답하는 응답 (2026-12-10 · prism-9 첫 판).
+     96문항이 모두 «그렇다» 쪽으로 묻는다(거꾸로 묻는 문항 0개). 그래서 다 «그렇다» 로 답하면 12극이
+     모두 높게 나오고, 경고는 12극 가운데 10극이 85 이상일 때만 떴다. 문항을 바꾸는 것은 선생님이 정할
+     일이라, 지금은 · 12극 평균이 80 이상이면 «높이보다 모양을 보세요» 를 띄우고
+                    · 모든 극 옆에 «내 평균 대비» (그 극 − 12극 평균)를 함께 적는다. */
+  var ACQ_MEAN=80;
+  function acqInfo(r){var v=[];AX.forEach(function(a){v.push(r[a].left,r[a].right);});var m=v.reduce(function(x,y){return x+y;},0)/v.length;return {mean:m,high:m>=ACQ_MEAN,min:Math.min.apply(null,v),max:Math.max.apply(null,v)};}
+  function acqBanner(r){var q=acqInfo(r);if(!q.high)return '';return '<div class="s64acq" role="note"><b>전반적으로 높게 답했습니다</b> (12극 평균 '+Math.round(q.mean)+'점). 이 검사의 문항은 모두 «그렇다» 쪽으로 묻기 때문에, 대부분 «그렇다 · 매우 그렇다» 로 답하면 모든 극이 높게 나옵니다. 점수의 높이보다 <b>극 사이의 차이(모양)</b>를 보세요. 각 극 옆의 «내 평균 대비» 가 그 모양입니다.</div>';}
+  var POLE_MEASURES={situational:'이 극의 문항 8개는 «시험·마감·경쟁 같은 압박이 있을 때 몰입하는가» 를 묻습니다. 아래 해설 가운데 «예상 못 한 변수에 유연하다» 는 말은 문항이 직접 잰 것이 아니라 함께 나타나기 쉬운 모습으로 읽어 주세요.'};
   function buildPoleInterp(r){
     if(!r)return '';
-    var html=buildPoleSynthesis(r),curAx=null;
+    var html=acqBanner(r)+buildPoleSynthesis(r),curAx=null,acq=acqInfo(r);
     for(var i=0;i<POLE12.length;i++){
       var p=POLE12[i];
       if(p.ax!==curAx){curAx=p.ax;html+='<div class="s64poleAxisHead">'+esc(POLE[p.ax].n)+'</div>';}
@@ -6243,7 +6256,8 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
       if(STRONG_BANDS[bk]&&POLE_SCENE[p.key])raw=POLE_SCENE[p.key]+' '+raw;
       var body=raw.split('\n\n').map(function(t){t=t.trim();return t?('<p class="s64deepBody">'+esc(t)+'</p>'):'';}).join('');
       html+='<div class="s64pole s64band-'+bk+'">'
-        +'<div class="s64poleHead"><span class="s64poleName">'+esc(p.name)+'</span><span class="s64poleScore">'+sc+'<i>/100</i></span><span class="s64poleBand">'+esc(lab)+'</span></div>'
+        +'<div class="s64poleHead"><span class="s64poleName">'+esc(p.name)+'</span><span class="s64poleScore">'+sc+'<i>/100</i></span><span class="s64poleBand">'+esc(lab)+'</span><span class="s64poleRel">내 평균 대비 '+(function(d){return d>0?('+'+d):String(d);})(Math.round(sc-acq.mean))+'</span></div>'
+        +(POLE_MEASURES[p.key]?'<p class="s64poleMeasures">'+esc(POLE_MEASURES[p.key])+'</p>':'')
         +'<div class="s64poleTrack"><span style="width:'+sc+'%"></span></div>'
         +'<div class="s64poleBody">'+body+'</div>'
       +'</div>';
