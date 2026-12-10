@@ -3591,12 +3591,15 @@ function paintTimer(){
   syncSessionFocus();
   if(typeof prefetchNext==="function" && !sessionIdle()) prefetchNext();
 }
+function startTick(){ clearInterval(T.tick); T.last=Date.now(); T.carry=0; T.tick=setInterval(tick,1000); }
 function tick(){
-  T.left--;
-  if(T.left%10===0) saveSession();   // 10초마다 남긴다. 매초 쓰면 저장이 잦다
+  var now=Date.now(); T.carry=(T.carry||0)+(T.last?now-T.last:1000); T.last=now;
+  var step=Math.floor(T.carry/1000); if(step<1) return; T.carry-=step*1000;
+  T.left-=step;
+  if(step>1 || T.left%10===0) saveSession();   // 10초마다 남긴다. 매초 쓰면 저장이 잦다
   if(T.left<=0){
-    beep();
-    if(T.idx<BLOCKS.length-1){ gotoBlock(T.idx+1); return; }
+    var over=-T.left; beep();
+    if(T.idx<BLOCKS.length-1){ gotoBlock(T.idx+1); if(over>0) T.left=Math.max(1,T.left-over); return; }
     finishSession(); return;
   }
   paintTimer();
@@ -3606,7 +3609,7 @@ $("#tStart").onclick=function(){
   restartFinishedSession();
   T.run=!T.run;
   clearInterval(T.tick);
-  if(T.run){ hideSessionDone(); T.tick=setInterval(tick,1000); reqWake(); } else { relWake(); }
+  if(T.run){ hideSessionDone(); startTick(); reqWake(); } else { relWake(); }
   paintTimer();
 };
 function renderLecturePane(no){
@@ -3817,13 +3820,14 @@ function reqWake(){
 function relWake(){ try{ if(wakeLock){ wakeLock.release(); wakeLock=null; } }catch(e){} }
 document.addEventListener("visibilitychange",function(){
   if(document.visibilityState==="visible" && T.run && !wakeLock) reqWake();
+  if(document.visibilityState==="visible" && T.run) tick();   // 돌아오면 그 자리에서 시계를 맞춘다(english-10)
 });
 
 $("#tOne").onclick=function(){
   var rec=day(today());
   if(!rec.started){ rec.started=today(); save(); }
   restartFinishedSession();
-  if(!T.run){ hideSessionDone(); T.run=true; clearInterval(T.tick); T.tick=setInterval(tick,1000); reqWake();
+  if(!T.run){ hideSessionDone(); T.run=true; startTick(); reqWake();
     tone("start"); }
   saveSession();   // 누른 그 순간을 남긴다. 10초 뒤가 아니라
   paintTimer();

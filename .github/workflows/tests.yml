@@ -184,6 +184,13 @@ jobs:
         env:
           REQUIRE_BROWSER: '1'
         run: NODE_PATH=tests/node_modules node tests/prism-flow.js
+      # 영어 과정(성인 2인 전용) 세션 시계가 타이머 «횟수» 가 아니라 지난 «시간» 을 센다.
+      # 휴대폰 화면이 잠기면 타이머가 멈춰 세션이 길어지고 종이 늦게 울렸다(english-10).
+      - name: 영어 과정 세션 시계가 지난 시간을 센다
+        timeout-minutes: 5
+        env:
+          REQUIRE_BROWSER: '1'
+        run: NODE_PATH=tests/node_modules node tests/english-clock.js
       # 이 저장소에는 학생 이름을 **맞춰 보는 자리가 없다.** exam·DT 는 공백을
       # 모두 지워 맞춰 보는데 여기는 안 본다. 고치는 것은 자료를 옮기는 일이라
       # 선생님이 정할 칸이고(docs/선생님이-정할-칸.md A5), 그때까지 조용하다.

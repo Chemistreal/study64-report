@@ -463,12 +463,17 @@ function paintTimer(){
   /* 세션이 도는 동안 다음 블록 자료를 미리 읽어 둔다. 한 블록에 한 번만 건다. T221 */
   if(typeof prefetchNext==="function" && !sessionIdle()) prefetchNext();
 }
+/* 지난 **시간**으로 센다(2026-12-10 점검 english-10). 예전에는 불린 **횟수**를 세어,
+   화면이 잠기거나 새 탭이 열려 타이머가 멈춘 만큼 세션이 길어지고 종이 늦게 울렸다. */
+function startTick(){ clearInterval(T.tick); T.last=Date.now(); T.carry=0; T.tick=setInterval(tick,1000); }
 function tick(){
-  T.left--;
-  if(T.left%10===0) saveSession();   // 10초마다 남긴다. 매초 쓰면 저장이 잦다
+  var now=Date.now(); T.carry=(T.carry||0)+(T.last?now-T.last:1000); T.last=now;
+  var step=Math.floor(T.carry/1000); if(step<1) return; T.carry-=step*1000;
+  T.left-=step;
+  if(step>1 || T.left%10===0) saveSession();   // 10초마다 남긴다. 매초 쓰면 저장이 잦다
   if(T.left<=0){
-    beep();
-    if(T.idx<BLOCKS.length-1){ gotoBlock(T.idx+1); return; }
+    var over=-T.left; beep();
+    if(T.idx<BLOCKS.length-1){ gotoBlock(T.idx+1); if(over>0) T.left=Math.max(1,T.left-over); return; }
     finishSession(); return;
   }
   paintTimer();
@@ -482,7 +487,7 @@ $("#tStart").onclick=function(){
   restartFinishedSession();
   T.run=!T.run;
   clearInterval(T.tick);
-  if(T.run){ hideSessionDone(); T.tick=setInterval(tick,1000); reqWake(); } else { relWake(); }
+  if(T.run){ hideSessionDone(); startTick(); reqWake(); } else { relWake(); }
   paintTimer();
 };
 

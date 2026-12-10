@@ -93,6 +93,7 @@ function reqWake(){
 function relWake(){ try{ if(wakeLock){ wakeLock.release(); wakeLock=null; } }catch(e){} }
 document.addEventListener("visibilitychange",function(){
   if(document.visibilityState==="visible" && T.run && !wakeLock) reqWake();
+  if(document.visibilityState==="visible" && T.run) tick();   // 돌아오면 그 자리에서 시계를 맞춘다(english-10)
 });
 
 /* 원탭 시작. 수행 표시와 타이머와 화면 유지를 한 번에 건다. */
@@ -101,7 +102,7 @@ $("#tOne").onclick=function(){
   var rec=day(today());
   if(!rec.started){ rec.started=today(); save(); }
   restartFinishedSession();
-  if(!T.run){ hideSessionDone(); T.run=true; clearInterval(T.tick); T.tick=setInterval(tick,1000); reqWake();
+  if(!T.run){ hideSessionDone(); T.run=true; startTick(); reqWake();
     /* 시작 소리는 여기서만 낸다. 이어서 누를 때도 같은 소리다.
        두 사람이 화면을 안 보고 있을 때 시작한 것을 알리는 자리다. */
     tone("start"); }
