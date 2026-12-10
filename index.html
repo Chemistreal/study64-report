@@ -6044,14 +6044,30 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
   try{var mo=new MutationObserver(function(){if(document.getElementById('myCleanReport'))hideBodySections();});document.addEventListener('DOMContentLoaded',function(){try{mo.observe(document.body,{childList:true});}catch(e){}});}catch(e){}
 
   /* ===== 결과 영속화 복원 (#s64=...). 제출 재기록 방지 ===== */
+  /* ⚠ 링크는 **누구나 꾸밀 수 있는 글**이다(2026-12-10 점검 prism-3).
+     예전에는 유형 이름 두 칸(b·m)을 그대로 옛 렌더러에 넘겼고, 옛 렌더러는 그것을
+     HTML 로 박았다. b 에 <img onerror> 를 넣은 링크를 선생님이 열면 스크립트가 돌았다.
+     같은 주소(chemistreal.github.io)에 exam 관리 열쇠와 PRISM 기록이 있다.
+     이제 링크에서 믿는 것은 **점수 열두 개(r, 0~100 숫자)와 이름(글자만)** 뿐이다.
+     유형 이름·코드는 점수에서 표(baseTypes·modeTypes)로 다시 찾는다. */
+  function s64cleanName(v){return String(v==null?'':v).replace(/[\u0000-\u001f<>"'`&\\]/g,'').replace(/\s+/g,' ').trim().slice(0,30);}
+  window.__s64cleanName=s64cleanName;
+  function s64num(v){v=Number(v);return isFinite(v)?Math.max(0,Math.min(100,Math.round(v))):0;}
   function tryRestore(){
     try{
       var m=(location.hash||'').match(/s64=([^&]+)/);if(!m)return;
       var obj=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
-      if(!obj||obj.v!==1||!obj.r)return;
+      if(!obj||obj.v!==1||!Array.isArray(obj.r)||obj.r.length<AX.length)return;
       window.__ADMIN_RESTORE_MODE__=true;
-      var results={};AX.forEach(function(a,i){var L=Number(obj.r[i][0])||0,R=Number(obj.r[i][1])||0;results[a]={left:L,right:R,side:L>=R?'left':'right',diff:Math.abs(L-R),chosen:'',code:''};});
-      function go(){var el=document.getElementById('studentName');if(el)el.value=obj.n||'';if(typeof window.renderReport==='function'){window.renderReport(results,obj.c||'',obj.bc||'',obj.mc||'',obj.b||'',obj.m||'');}else{setTimeout(go,90);}}
+      window.__S64_FROM_LINK__=true;
+      var results={},code='';
+      var amap=(typeof axisMap!=='undefined')?axisMap:{};
+      AX.forEach(function(a,i){var pr=Array.isArray(obj.r[i])?obj.r[i]:[];var L=s64num(pr[0]),R=s64num(pr[1]);var side=L>=R?'left':'right';var mm=amap[a]||{};var cd=(side==='left'?mm.leftCode:mm.rightCode)||'';code+=cd;results[a]={left:L,right:R,side:side,diff:Math.abs(L-R),chosen:(side==='left'?mm.left:mm.right)||'',code:cd};});
+      var bc=code.slice(0,4),mc=code.slice(4);
+      var bt=(typeof baseTypes!=='undefined'&&baseTypes[bc])||'복합 학습형';
+      var mt=(typeof modeTypes!=='undefined'&&modeTypes[mc])||'복합 모드';
+      var nm=s64cleanName(obj.n);
+      function go(){var el=document.getElementById('studentName');if(el)el.value=nm;if(typeof window.renderReport==='function'){window.renderReport(results,code,bc,mc,bt,mt);}else{setTimeout(go,90);}}
       if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else setTimeout(go,120);
     }catch(e){}
   }

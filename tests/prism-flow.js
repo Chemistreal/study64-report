@@ -1,0 +1,145 @@
+/* ============================================================
+   PRISM 학생 흐름 — 실제 화면을 열어 «사람이 겪는 일» 을 잰다
+   ------------------------------------------------------------
+   prism_regression.js 는 jsdom 으로 함수를 부른다. 그것으로는 안 보이는
+   것이 있다 — 단추를 눌렀을 때 저장된 답이 어떻게 되는지, 창구가 500 을
+   주면 학생이 무엇을 보는지, 꾸민 링크가 선생님 브라우저에서 무엇을
+   돌리는지. 2026-12-10 점검에서 셋 다 «아무도 안 쟀다» 로 나왔다.
+
+   ⚠ **운영 창구에는 한 번도 안 닿는다.** script.google.com 은 장면마다
+     가짜 대답(route)으로 막고, 그 밖의 바깥 주소(글꼴 등)는 끊는다.
+
+   실행:
+       PLAYWRIGHT_MODULE=… node tests/prism-flow.js
+   ============================================================ */
+'use strict';
+const { spawn } = require('child_process');
+const path = require('path');
+
+const PLAYWRIGHT = process.env.PLAYWRIGHT_MODULE || 'playwright';
+const CHROMIUM = process.env.CHROMIUM_PATH || undefined;
+const PORT = Number(process.env.PORT || 8961);
+const ROOT = path.join(__dirname, '..');
+const BASE = `http://localhost:${PORT}/`;
+
+let fail = 0;
+const chk = (n, ok, extra) => {
+  console.log((ok ? '  PASS  ' : '  FAIL  ') + n + (extra ? '  ' + extra : ''));
+  if (!ok) fail++;
+};
+
+let chromium;
+try { ({ chromium } = require(PLAYWRIGHT)); }
+catch (e) {
+  if (process.env.REQUIRE_BROWSER) {
+    console.log('실패: playwright 를 찾지 못했다 (REQUIRE_BROWSER 가 켜져 있다)');
+    process.exit(1);
+  }
+  console.log('건너뜀: playwright 를 찾지 못했다'); process.exit(0);
+}
+
+/* 꾸민 링크 — #s64= 뒤에 실리는 JSON 을 그대로 만든다 */
+function s64(obj) {
+  return '#s64=' + encodeURIComponent(Buffer.from(JSON.stringify(obj), 'utf8').toString('base64'));
+}
+const R12 = [[80, 40], [70, 50], [85, 35], [40, 75], [90, 45], [60, 70]];
+
+/* 창구 흉내. way 에 따라 대답을 바꾸고, 받은 몸통을 sent 에 모은다. */
+async function gate(page, way, sent) {
+  await page.route('**/*', route => {
+    const u = route.request().url();
+    if (u.startsWith(BASE)) return route.continue();
+    if (/script\.google(usercontent)?\.com/.test(u)) {
+      if (route.request().method() === 'POST') sent.push(route.request().postData() || '');
+      const w = typeof way === 'function' ? way() : way;
+      if (w === 'ok') return route.fulfill({ status: 200, contentType: 'application/json',
+        headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"ok":true}' });
+      if (w === 'error') return route.fulfill({ status: 500, contentType: 'text/plain',
+        headers: { 'Access-Control-Allow-Origin': '*' }, body: 'boom' });
+      if (w === 'login') return route.fulfill({ status: 200, contentType: 'text/html',
+        headers: { 'Access-Control-Allow-Origin': '*' }, body: '<html><body>로그인</body></html>' });
+      if (w === 'hang') return;           // 대답 없음
+      return route.abort();               // 끊김
+    }
+    return route.abort();                 // 그 밖의 바깥 주소는 모두 끊는다
+  });
+}
+
+const SCENES = [];
+const scene = (name, fn) => SCENES.push([name, fn]);
+
+/* ── prism-3 · 꾸민 결과 링크가 스크립트를 돌리지 않는다 ───────────── */
+scene('꾸민 결과 링크 (#s64 의 b · m · c · n)', async (browser) => {
+  const bad = '<img src=x onerror="window.__xss=(window.__xss||0)+1">';
+  for (const [field, obj] of [
+    ['b', { v: 1, n: '테스트갑', c: 'x', b: bad, m: '완성 목표 모드', r: R12 }],
+    ['m', { v: 1, n: '테스트갑', c: 'x', b: '개념 설계자형', m: bad, r: R12 }],
+    ['c', { v: 1, n: '테스트갑', c: bad, b: '', m: '', r: R12 }],
+    ['n', { v: 1, n: bad, c: '', b: '', m: '', r: R12 }],
+    ['r', { v: 1, n: '테스트갑', r: [[bad, 1e9], [-5, 'x'], [50, 50], [50, 50], [50, 50], [50, 50]] }],
+  ]) {
+    const ctx = await browser.newContext({ serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    const sent = [];
+    await gate(p, 'ok', sent);
+    p.on('pageerror', () => {});
+    await p.goto(BASE + 'index.html' + s64(obj), { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(2600);
+    const r = await p.evaluate(() => ({
+      xss: window.__xss || 0,
+      report: !!document.getElementById('myCleanReport'),
+      imgs: document.querySelectorAll('#report img[src="x"]').length,
+    }));
+    chk(`${field} 칸에 꾸민 값 → 스크립트 0회 · 꾸민 태그 0개`, r.xss === 0 && r.imgs === 0,
+        `(실행 ${r.xss}회 · 태그 ${r.imgs}개)`);
+    chk(`${field} 칸을 꾸며도 리포트는 그려진다`, r.report);
+    chk(`${field} · 링크로 연 리포트는 다시 보내지 않는다`, sent.length === 0, `(${sent.length}건)`);
+    await ctx.close();
+  }
+  /* 선생님 복원 주소(?adminRestore=1&n=…)의 이름 칸도 같은 꼴로 본다 */
+  const ctx = await browser.newContext({ serviceWorkers: 'block' });
+  const p = await ctx.newPage();
+  const sent = [];
+  await gate(p, 'ok', sent);
+  p.on('pageerror', () => {});
+  const a = '3'.repeat(96);
+  await p.goto(BASE + 'index.html?adminRestore=1&a=' + a + '&n=' + encodeURIComponent(bad),
+               { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(3200);
+  const r = await p.evaluate(() => ({ xss: window.__xss || 0,
+    imgs: document.querySelectorAll('img[src="x"]').length,
+    report: !!document.getElementById('myCleanReport') }));
+  chk('복원 주소의 n 칸에 꾸민 값 → 스크립트 0회 · 꾸민 태그 0개', r.xss === 0 && r.imgs === 0,
+      `(실행 ${r.xss}회 · 태그 ${r.imgs}개)`);
+  chk('복원 주소로 리포트가 그려진다', r.report);
+  chk('복원 주소는 다시 보내지 않는다', sent.length === 0, `(${sent.length}건)`);
+  await ctx.close();
+});
+
+(async () => {
+  const srv = spawn(process.execPath, ['-e', `
+    const http=require('http'),fs=require('fs'),p=require('path');
+    const T={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.css':'text/css','.png':'image/png'};
+    http.createServer((q,s)=>{
+      const f=p.join(${JSON.stringify(ROOT)}, decodeURIComponent(q.url.split('?')[0].split('#')[0]));
+      fs.readFile(f,(e,d)=>e?(s.writeHead(404),s.end()):(s.writeHead(200,{'Content-Type':T[p.extname(f)]||'text/plain'}),s.end(d)));
+    }).listen(${PORT});
+  `], { stdio: 'ignore' });
+  await new Promise(r => setTimeout(r, 700));
+  const browser = await chromium.launch(Object.assign({ args: ['--no-sandbox'] },
+    CHROMIUM ? { executablePath: CHROMIUM } : {}));
+  const only = process.argv[2] ? new RegExp(process.argv[2]) : null;
+  try {
+    for (const [name, fn] of SCENES) {
+      if (only && !only.test(name)) continue;
+      console.log(`\n── ${name} ──`);
+      try { await fn(browser); }
+      catch (e) { chk(`${name} 이 끝까지 돈다`, false, String(e && e.message || e).slice(0, 160)); }
+    }
+  } finally {
+    await browser.close();
+    srv.kill();
+  }
+  console.log(fail ? `\n실패 ${fail}건` : '\nPRISM 학생 흐름이 성하다.');
+  process.exit(fail ? 1 : 0);
+})();
