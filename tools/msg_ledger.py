@@ -69,7 +69,12 @@ READER = [
     (r'^(chemistreal_app|home|exam|retake_entry|challenge)', '학생'),
     (r'^(OX_grader|OMR_|hw_grader|admin_console|roster|pending|letters|pdfs|'
      r'concept_map|dualcoding|diagnosis_app)', '선생님'),
-    (r'^(answers|v2|english)', '학생'),
+    (r'^(answers|v2)', '학생'),
+    # ⚠ **두 번째로 잘못 갈랐던 곳** (2026-12-10 점검 english-1). english.html 을 '학생' 으로
+    #   세어 «학생이 읽는 문장» 3,905 가운데 666 이 이 화면 것이었다. 그런데 이 화면은
+    #   학원 학생이 아니라 성인 학습자 두 사람의 영어 과정 콘솔이다(eng2p/docs/spec.md ·
+    #   어느 학원 화면도 걸지 않는다). '개인' 으로 따로 센다.
+    (r'^english', '개인'),
     # ⚠ **한 번 잘못 갈랐던 곳.** `관리자` 를 위 줄에 같이 넣어 두어 '학생' 으로
     #   세고 있었다. 이름이 '관리자' 인 화면을 학생 것으로 센 것이다 — 제목이
     #   '관리자 · 오프라인 수기 입력' 이다. 자가 갈래를 틀리면 "학생이 읽는

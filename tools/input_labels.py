@@ -47,6 +47,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+# english.html 은 eng2p/app 조각에서 derive_app.py 가 만든 **파생물**이다(2026-12-10 · 점검 english-6).
+# 여기서 고치면 다음 파생 때 말없이 되돌아간다. --write 는 이 장을 건드리지 않고 «조각을 고치라» 고 말한다.
+DERIVED = {'english.html': 'eng2p/app 조각을 고치고 python3 eng2p/scripts/derive_app.py 로 다시 만든다'}
+
 TAG = re.compile(r'<(input|select|textarea)\b([^>]*?)(/?)>', re.I)
 LBL_FOR = re.compile(r'<label\b[^>]*\bfor\s*=\s*["\']([^"\']+)["\']', re.I)
 # <label> … <input …> … </label> — 감싼 형태는 이름이 있는 것이다
@@ -187,6 +191,9 @@ def main():
             out = out[:a] + new + out[b:]
             fixed += 1
         if out != src:
+            if os.path.basename(p) in DERIVED:
+                print('  건너뜀: %s 는 파생물이다 — %s' % (os.path.basename(p), DERIVED[os.path.basename(p)]))
+                continue
             open(p, 'w', encoding='utf-8').write(out)
 
     if write:

@@ -119,13 +119,22 @@ jobs:
       - name: 배포 한도에 여유가 있다
         timeout-minutes: 5
         run: python3 tools/pages_budget.py --check
+      # english.html 은 eng2p/app 조각에서 derive_app.py 가 만든 **파생물**이다. README 는
+      # 오래 «붙이는 코드도 결과물도 없다» 고 적었고(점검 english-6), 그 말을 믿고 뿌리의
+      # 고치는 자로 english.html 을 고치면 다음 파생 때 말없이 되돌아간다. 다시 붙여 견주기만
+      # 한다(파일을 안 쓴다).
+      - name: english.html 이 eng2p 조각과 같다
+        timeout-minutes: 5
+        run: python3 tools/eng_derived.py --check
 
       # exam 에서 문제지 서른아홉 개 가운데 스물여섯 개에 답이 실려 있었다.
-      # 여기도 학생에게 **파일을 건넨다** — english.html 이 거는 '수업 PDF' 는
-      # VOA 의 선생님용 안내서다. 쉰두 개 가운데 넷에 답이 적혀 있다. 그 넷을
-      # 어떻게 할지는 선생님이 정할 칸이고(A6), 이 자는 **다섯째가 생기는 것**을
-      # 막는다. REQUIRE_PDF=1 — pymupdf 가 없으면 건너뛰지 않고 빨간불이다.
-      - name: 영어 학습지에 선생님용 답이 새로 실리지 않았다
+      # english.html 이 거는 '수업 PDF' 는 VOA 의 선생님용 안내서다. 쉰두 개 가운데
+      # 넷에 답이 적혀 있고, 이 자는 **다섯째가 생기는 것**을 막는다.
+      # ⚠ 받는 사람은 학원 학생이 아니라 **성인 학습자 두 사람**이다(english.html 은
+      #   학원 화면이 아니다 · 2026-12-10 점검 english-1). 단수 «Answer:» 로 적힌 세 곳은
+      #   이 자가 못 잡는다 — tools/worksheet_leak.py 머리말.
+      # REQUIRE_PDF=1 — pymupdf 가 없으면 건너뛰지 않고 빨간불이다.
+      - name: 영어 과정 학습지에 선생님용 답이 새로 실리지 않았다
         timeout-minutes: 5
         env:
           REQUIRE_PDF: 1

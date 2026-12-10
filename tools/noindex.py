@@ -38,6 +38,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+# english.html 은 eng2p/app 조각에서 derive_app.py 가 만든 **파생물**이다(2026-12-10 · 점검 english-6).
+# 여기서 고치면 다음 파생 때 말없이 되돌아간다. --write 는 이 장을 건드리지 않고 «조각을 고치라» 고 말한다.
+DERIVED = {'english.html': 'eng2p/app 조각을 고치고 python3 eng2p/scripts/derive_app.py 로 다시 만든다'}
+
 # 한 학생의 이름·점수·등수가 뜨는 화면. 이름으로 고르지 않고 **손으로 적는다** —
 # 이름 규칙으로 넓히면 언젠가 대문까지 막는다.
 PERSONAL = {
@@ -58,7 +62,8 @@ PERSONAL = {
     #   나가는 것은 **한 아이의 학습 진단 리포트**다 — 이름, 성향 프로필,
     #   오개념, 학부모용 종합 해설. 성적보다 더 사적인 것이 실린다.
     #   `index.html` 은 대문이 아니라 **리포트 엔진 그 자체**라 여기 든다.
-    #   `english.html` 은 두 학생 전용 운영 콘솔이고, `관리자.html` 은 명단 전부다.
+    #   `english.html` 은 성인 학습자 두 사람 전용 영어 과정 콘솔이고(학원 화면 아님),
+    #   `관리자.html` 은 KMChC 관리자의 옛 주소 안내다(2026-12-10).
     'study64-report': ['index.html', 'report.html', 'answers.html', 'v2.html',
                        '관리자.html', 'english.html'],
 }
@@ -97,6 +102,9 @@ def main():
         miss += 1
         names.append(os.path.basename(p))
         if not write:
+            continue
+        if os.path.basename(p) in DERIVED:
+            print('  건너뜀: %s 는 파생물이다 — %s' % (os.path.basename(p), DERIVED[os.path.basename(p)]))
             continue
         # charset 바로 뒤에 넣는다. 없으면 <head> 바로 뒤.
         m = CHARSET.search(src) or HEAD.search(src)

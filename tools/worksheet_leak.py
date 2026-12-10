@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""학생에게 건네는 영어 학습지에 **선생님용 정답**이 실려 있는지 본다.
+"""영어 과정 학습지(VOA 수업 PDF)에 **선생님용 정답**이 실려 있는지 본다.
+
+⚠ 누가 받는가 (2026-12-10 점검 english-1 · english-9 로 바로잡음)
+  english.html 은 학원 화면이 아니라 **성인 학습자 2인 전용** 1년 영어 과정의 운영
+  콘솔이다. 학원 학생·학부모 화면 어디에서도 걸지 않는다. 그래서 아래의 «학생에게
+  건네는» 은 «두 학습자가 받는» 으로 읽는다. 선생님은 영어 학습지를 학원 작업에서
+  이미 뺐다(exam docs/오십-개-답.md · A6).
 
 왜 이 자가 있나
 ---------------
@@ -29,6 +35,18 @@
   `lle1-05`(“here are some possible questions and answers” — 예시 문답)와
   `lle1-12`(“an answer key … is included in the Resources section” — 딴 데를
   가리키는 말)도 답을 싣지 않으므로 뺐다.
+
+⚠ **이 자가 못 잡는 꼴** (2026-12-10 점검 english-9). 정규식은 «Answers:» · «here are
+  the answers» 뒤에 «1.» 이 오는 꼴만 본다. 그래서 단수 «Answer:» 로 적힌 다음
+  세 곳은 이 자가 스스로 정한 «답을 실제로 적은 줄» 인데도 안 잡힌다.
+
+    lle1-02   6쪽   Answer: When Pete leaves Anna …
+    lle1-09   2쪽   (Answer: It is snowy.)
+    lle1-19   2쪽   (Answer: to make/create a children's show.)
+
+  또 쉰두 개 모두 교사용 수업안이고 마흔여덟 개는 퀴즈 앞쪽에 «read the sentences
+  below aloud» 로 퀴즈가 묻는 문장을 그대로 싣는다. «답 줄» 을 세는 방식으로는 막을
+  수 없다 — 학원 수업에 쓰게 되면 PDF 전체를 걸지 말고 퀴즈 쪽만 잘라 건다.
 
 무엇을 하고 무엇을 안 하나
 --------------------------
@@ -116,7 +134,7 @@ def main():
         print('\n⚠ 알고 있는 것 말고 **답이 실린 학습지**가 %d개 더 있다' % len(new))
         for f in sorted(new):
             print('  %s %s쪽' % (f, ' · '.join(map(str, new[f]))))
-        print('\n학생이 받는 파일이다. 새 레슨을 들일 때는 답이 실렸는지 먼저 본다.')
+        print('\n학습자가 받는 파일이다. 새 레슨을 들일 때는 답이 실렸는지 먼저 본다.')
         if check:
             print('\nFAIL')
             return 1

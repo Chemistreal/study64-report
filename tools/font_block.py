@@ -48,6 +48,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+# english.html 은 eng2p/app 조각에서 derive_app.py 가 만든 **파생물**이다(2026-12-10 · 점검 english-6).
+# 여기서 고치면 다음 파생 때 말없이 되돌아간다. --write 는 이 장을 건드리지 않고 «조각을 고치라» 고 말한다.
+DERIVED = {'english.html': 'eng2p/app 조각을 고치고 python3 eng2p/scripts/derive_app.py 로 다시 만든다'}
+
 LINK = re.compile(r'<link\b[^>]*?>', re.I)
 NOSCRIPT = re.compile(r'<noscript>[\s\S]*?</noscript>', re.I)
 
@@ -119,6 +123,9 @@ def main():
         hit += len(spots)
         names.append((os.path.relpath(p, ROOT), len(spots)))
         if not write:
+            continue
+        if os.path.basename(p) in DERIVED:
+            print('  건너뜀: %s 는 파생물이다 — %s' % (os.path.basename(p), DERIVED[os.path.basename(p)]))
             continue
         out = src
         for m in reversed(spots):           # 뒤에서부터 — 앞에서 하면 자리가 밀린다
