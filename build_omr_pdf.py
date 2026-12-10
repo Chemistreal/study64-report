@@ -1,6 +1,16 @@
 # -*- coding: utf-8 -*-
 """PRISM 설문지+OMR PDF 생성기 (7쪽: 표지 + 문항 5쪽 + OMR)
-문항 텍스트는 index.html에서 직접 추출해 글자 단위 패리티 보장."""
+문항 텍스트는 index.html에서 직접 추출해 글자 단위 패리티 보장.
+
+    python3 build_omr_pdf.py            # → docs/PRISM_설문지_OMR.pdf
+
+2026-12-10 (점검 prism-12): 예전에는 리눅스 글꼴 경로·/mnt/user-data/outputs 의 로고·
+«지금 있는 폴더» 를 박아 두어 선생님 컴퓨터(윈도)에서 돌지 않았다. 이제
+  · 글꼴은 차례로 찾는다 — 환경변수 PRISM_FONT·PRISM_FONT_BOLD → 맑은 고딕(윈도) →
+    나눔고딕(리눅스·맥). 하나도 없으면 무엇을 깔면 되는지 말하고 멈춘다
+  · index.html · 로고(dawon-logo.png)는 이 파일 옆에서 읽는다
+  · 결과는 docs/PRISM_설문지_OMR.pdf 에 쓴다(PRISM_OMR_OUT 으로 바꿀 수 있다)
+필요한 것: pip install reportlab"""
 import io, re, os
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
@@ -8,16 +18,30 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 
 W, H = A4
-pdfmetrics.registerFont(TTFont('NG', '/usr/share/fonts/truetype/nanum/NanumGothic.ttf'))
-pdfmetrics.registerFont(TTFont('NGB', '/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf'))
+HERE = os.path.dirname(os.path.abspath(__file__))
+FONT_CANDIDATES = [
+    (os.environ.get('PRISM_FONT', ''), os.environ.get('PRISM_FONT_BOLD', '')),
+    ('C:/Windows/Fonts/malgun.ttf', 'C:/Windows/Fonts/malgunbd.ttf'),
+    ('/usr/share/fonts/truetype/nanum/NanumGothic.ttf', '/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf'),
+    (os.path.expanduser('~/Library/Fonts/NanumGothic.ttf'), os.path.expanduser('~/Library/Fonts/NanumGothicBold.ttf')),
+    ('/Library/Fonts/NanumGothic.ttf', '/Library/Fonts/NanumGothicBold.ttf'),
+]
+for reg, bold in FONT_CANDIDATES:
+    if reg and os.path.exists(reg):
+        pdfmetrics.registerFont(TTFont('NG', reg))
+        pdfmetrics.registerFont(TTFont('NGB', bold if bold and os.path.exists(bold) else reg))
+        break
+else:
+    raise SystemExit('한글 글꼴을 못 찾았다. 윈도는 맑은 고딕이 기본으로 있다. 다른 컴퓨터는 나눔고딕을 깔거나 '
+                     'PRISM_FONT=글꼴.ttf 로 알려 준다.')
 
-h = io.open('index.html', encoding='utf-8').read()
+h = io.open(os.path.join(HERE, 'index.html'), encoding='utf-8').read()
 qs = re.findall(r"\{id:(\d+),text:'((?:[^'\\\\]|\\\\.)*)',axis:'\w+',pole:'\w+'", h)
 qs = sorted(((int(i), t) for i, t in qs))
 assert len(qs) == 96, len(qs)
 assert '실천율' in qs[2][1] and '실천률' not in h, 'Q3 패리티'
 
-OUT = 'PRISM_설문지_OMR.pdf'
+OUT = os.environ.get('PRISM_OMR_OUT') or os.path.join(HERE, 'docs', 'PRISM_설문지_OMR.pdf')
 c = canvas.Canvas(OUT, pagesize=A4)
 FOOT_L = '다원교육 영재관 조준모T · PRISM'
 SCALE = '① 전혀 아니다   ② 아니다   ③ 보통이다   ④ 그렇다   ⑤ 매우 그렇다'
@@ -45,7 +69,7 @@ def wrap(text, font, size, maxw):
     return lines
 
 # ===== 1쪽: 표지 =====
-logo='/mnt/user-data/outputs/dawon-logo.png'
+logo=os.path.join(HERE, 'dawon-logo.png')
 if os.path.exists(logo):
     lw=120.0; lh=lw*115/218
     c.drawImage(logo, (W-lw)/2, 738, width=lw, height=lh, mask='auto')
