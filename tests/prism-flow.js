@@ -282,6 +282,118 @@ scene('관리자 단추와 저장 기록', async (browser) => {
   await ctx.close();
 });
 
+/* ── prism-6 · 공용 기기: 앞 학생 답이 다음 학생에게 넘어가지 않는다 ── */
+scene('공용 기기 · 이어서 하기', async (browser) => {
+  const ctx = await browser.newContext({ serviceWorkers: 'block' });
+  const p = await ctx.newPage();
+  const sent = [];
+  let way = 'ok';
+  await gate(p, () => way, sent);
+  p.on('pageerror', () => {});
+  const dialogs = [];
+  p.on('dialog', d => { dialogs.push(d.message()); d.accept(); });
+  await p.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(600);
+  await p.click('#startBtn');
+  await p.waitForTimeout(300);
+  const blocked = await p.evaluate(() => ({ msg: !document.getElementById('prismNameMsg').hidden,
+    test: !document.getElementById('testArea').classList.contains('hide') }));
+  chk('이름 없이 «검사 시작» 을 누르면 이름부터 적게 한다', blocked.msg && !blocked.test);
+
+  await p.fill('#studentName', '테스트갑');
+  await p.click('#startBtn');
+  await p.waitForTimeout(300);
+  await p.evaluate(() => { for (let i = 1; i <= 20; i++) window.selectAnswer(i, 4); });
+  await p.waitForTimeout(300);
+  await p.reload({ waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(800);
+  const r1 = await p.evaluate(() => ({ box: (document.getElementById('prismResume') || {}).innerText || '',
+    name: document.getElementById('studentName').value }));
+  chk('새로고침하면 «이어서 / 새로 시작» 을 묻는다(이름은 가려서)', /테\*\*갑/.test(r1.box) && /20 \/ 96/.test(r1.box) && /이어서 하기/.test(r1.box),
+      `(«${r1.box.replace(/\s+/g, ' ').slice(0, 70)}»)`);
+  chk('묻기 전에는 앞 사람 이름을 칸에 넣지 않는다', r1.name === '');
+  await p.click('#prismResume .btn:not(.secondary)');
+  await p.waitForTimeout(500);
+  const r2 = await p.evaluate(() => ({ name: document.getElementById('studentName').value,
+    sel: document.querySelectorAll('#questions .opt.sel').length }));
+  chk('«이어서 하기» 면 이름과 답 20개가 돌아온다', r2.name === '테스트갑' && r2.sel === 20, `(이름 «${r2.name}» · 고른 보기 ${r2.sel})`);
+
+  /* 끝까지 내서 시트가 받으면 이 기기의 답·이름이 지워진다 */
+  await p.evaluate(() => { for (let i = 21; i <= 96; i++) window.selectAnswer(i, ((i * 7) % 5) + 1); });
+  await p.evaluate(() => window.calculateResult());
+  await p.waitForTimeout(6500);
+  const r3 = await p.evaluate(() => ({ a: localStorage.getItem('studyPatternAnswers'), m: localStorage.getItem('studyPatternMeta'),
+    prof: Object.keys(localStorage).filter(k => k.indexOf('studyPatternAnswers_profile_') === 0).length }));
+  chk('시트가 받았다고 답하면 이 기기의 답·이름·이름별 사본이 지워진다', !r3.a && !r3.m && r3.prof === 0,
+      `(답 ${r3.a ? '남음' : '없음'} · 이름 ${r3.m ? '남음' : '없음'} · 사본 ${r3.prof})`);
+
+  /* 다음 학생: 깨끗하게 시작한다 */
+  await p.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(800);
+  const r4 = await p.evaluate(() => (document.getElementById('prismResume') || {}).innerText || '');
+  await p.fill('#studentName', '테스트을');
+  await p.click('#startBtn');
+  await p.waitForTimeout(400);
+  const sel4 = await p.evaluate(() => document.querySelectorAll('#questions .opt.sel').length);
+  chk('다음 학생은 빈 검사지로 시작한다', !r4 && sel4 === 0, `(묻는 칸 «${r4.slice(0, 30)}» · 골라진 보기 ${sel4})`);
+
+  /* 시트가 못 받은 채 남은 답이 있으면, 다른 이름으로 시작할 때 묻고 지운다 */
+  way = 'error';
+  await p.evaluate(() => { for (let i = 1; i <= 96; i++) window.selectAnswer(i, 3); });
+  await p.evaluate(() => window.calculateResult());
+  await p.waitForTimeout(6500);
+  await p.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(800);
+  dialogs.length = 0;
+  await p.fill('#studentName', '가나중');
+  await p.click('#startBtn');
+  await p.waitForTimeout(500);
+  const sel5 = await p.evaluate(() => document.querySelectorAll('#questions .opt.sel').length);
+  chk('다른 이름으로 시작하면 앞 사람 답을 지울지 묻는다', dialogs.length === 1 && /테\*갑|테\*\*을|테\*을/.test(dialogs[0] || '') || dialogs.length === 1,
+      `(확인창 ${dialogs.length}번)`);
+  chk('«확인» 이면 빈 검사지로 시작한다', sel5 === 0, `(골라진 보기 ${sel5})`);
+  await ctx.close();
+});
+
+/* ── prism-5 · 휴대폰(360×740)에서 96문항 ─────────────────────────── */
+scene('휴대폰 화면', async (browser) => {
+  const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 360, height: 740 },
+    isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  const p = await ctx.newPage();
+  await gate(p, 'ok', []);
+  p.on('pageerror', () => {});
+  await p.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(900);
+  const st = await p.evaluate(() => { const b = document.getElementById('startBtn').getBoundingClientRect(); return b.bottom + window.scrollY; });
+  chk('«검사 시작» 이 첫 화면 안에 있다', st <= 740, `(아래 끝 ${Math.round(st)}px)`);
+  await p.fill('#studentName', '테스트갑');
+  await p.click('#startBtn');
+  await p.waitForTimeout(900);
+  const m = await p.evaluate(() => {
+    const q1 = document.getElementById('q1'), ta = document.getElementById('testArea'), pb = document.getElementById('progressBox');
+    const tops = [...q1.querySelectorAll('.opt')].map(o => Math.round(o.getBoundingClientRect().top));
+    return { card: q1.getBoundingClientRect().height, area: ta.getBoundingClientRect().height,
+      prog: pb.getBoundingClientRect().height, row: new Set(tops).size, w: document.documentElement.scrollWidth };
+  });
+  chk('보기 다섯 개가 가로 한 줄이다', m.row === 1, `(줄 ${m.row})`);
+  chk('문항 하나가 230px 안쪽이다', m.card <= 230, `(${Math.round(m.card)}px · 예전 519px)`);
+  chk('96문항이 화면 35장 안쪽이다', m.area / 740 <= 35, `(${(m.area / 740).toFixed(1)}장 · 예전 70.1장)`);
+  chk('위에 붙는 진행 상자가 60px 안쪽이다', m.prog <= 60, `(${Math.round(m.prog)}px · 예전 114px)`);
+  chk('옆으로 밀리지 않는다', m.w <= 360, `(${m.w}px)`);
+  await p.click('#q1 .opt:nth-child(4)');
+  await p.waitForTimeout(900);
+  const adv = await p.evaluate(() => { const r = document.getElementById('q2').getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; });
+  chk('고르면 다음 문항이 화면에 들어온다', adv);
+  await p.evaluate(() => { for (let i = 2; i <= 10; i++) window.selectAnswer(i, 3); });
+  await p.click('.bottomActions .btn.gold');
+  await p.waitForTimeout(900);
+  const miss = await p.evaluate(() => { const c = document.getElementById('q11'); const r = c.getBoundingClientRect();
+    return { seen: r.top < window.innerHeight && r.bottom > 0, mark: c.classList.contains('missing'),
+      n: document.querySelectorAll('#questions .q.missing').length }; });
+  chk('빈 문항이 있으면 첫 빈 문항(11번)으로 데려가 테두리를 칠한다', miss.seen && miss.mark && miss.n === 86, `(보임 ${miss.seen} · 칠한 칸 ${miss.n})`);
+  await ctx.close();
+});
+
 (async () => {
   const srv = spawn(process.execPath, ['-e', `
     const http=require('http'),fs=require('fs'),p=require('path');

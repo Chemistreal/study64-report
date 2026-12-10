@@ -891,6 +891,45 @@ h1{font-size:clamp(43px,7vw,82px);line-height:.96;letter-spacing:-.075em;margin:
 .prismSendOk{margin:0 0 14px;padding:11px 16px;border-radius:14px;border:1px solid rgba(119,255,214,.5);background:rgba(119,255,214,.12);color:inherit;font-size:14px}
 @media print{.prismSendFail,.prismSendOk{display:none!important}}
 </style>
+<style id="prismStudentFlowStyle">
+/* ── 학생이 휴대폰으로 96문항을 보는 화면 (2026-12-10 · prism-5) ─────────────────
+   360×740 에서 재 보니 보기 다섯 개가 세로로 쌓여 문항 하나가 519px, 96문항이 화면 70장이었다.
+   위에 붙어 다니는 진행 상자(114px)가 문항 글을 덮었고, «검사 시작» 은 1.5화면 아래였다.
+   이제 · 보기는 휴대폰에서도 가로 한 줄(숫자를 크게, 말은 양 끝 둘만)
+         · 진행 상자는 얇은 한 줄
+         · 이름 칸·시작 단추·걸리는 시간을 대문 위쪽으로, 긴 안내는 접는다 */
+.opt .optLbl{display:block}
+.prismTime{margin:12px 0 0;color:var(--muted);font-size:14px;line-height:1.6}.prismTime b{color:var(--text)}
+.prismNameMsg{margin:10px 0 0;padding:10px 13px;border-radius:12px;border:1px solid #ff9aa5;background:#3a1218;color:#ffe3e6;font-size:14px}
+.prismNameMsg[hidden]{display:none}
+.noticeFold{margin-top:14px}.noticeFold>summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px 0}.noticeFold .notice{margin-top:8px}
+#prismResume:empty{display:none}
+#prismResume{margin-top:14px;padding:14px 15px;border-radius:16px;border:1px solid rgba(119,255,214,.45);background:rgba(119,255,214,.08);font-size:14px;line-height:1.6}
+#prismResume .btn{margin:10px 8px 0 0;padding:11px 18px;font-size:14px}
+.q.missing{border-color:#ff9aa5!important;box-shadow:0 0 0 3px rgba(255,154,165,.35)!important}
+@media(max-width:980px){.opts{grid-template-columns:repeat(5,1fr)}}
+@media(max-width:560px){
+  .heroMain{padding:18px}
+  .hero h1{margin:6px 0 0}
+  .sub{font-size:15px;margin-top:14px}
+  #stableSlotHint{display:none}
+  #progressBox.progress{top:0;margin:8px 0;padding:7px 12px;grid-template-columns:auto 1fr;gap:10px;border-radius:14px}
+  #progressBox #saveText{display:none}
+  #progressBox .bar{height:8px}
+  #testArea .sectionHead{margin:14px 0 10px}
+  #testArea .sectionHead h2{font-size:22px}
+  #testArea .chipRow{display:none}
+  .test{gap:10px}
+  #testArea .q{padding:14px 12px;border-radius:18px}
+  #testArea .qtop{margin-bottom:6px}
+  #testArea .qtext{font-size:15.5px;line-height:1.5;margin:0 0 10px}
+  #testArea .opts{grid-template-columns:repeat(5,1fr);gap:6px}
+  #testArea .opt{min-height:52px;padding:6px 2px;border-radius:12px;font-size:12px;line-height:1.2}
+  #testArea .opt b{display:block;font-size:19px;line-height:1.1}
+  #testArea .opt .optLbl{display:none}
+  #testArea .opt:first-child .optLbl,#testArea .opt:last-child .optLbl{display:block;font-size:12px;margin-top:2px;white-space:nowrap;letter-spacing:-.04em}
+}
+</style>
 </head>
 <body>
 <div class="versionBadge" id="versionBadge">v2026.06.09c</div>
@@ -922,9 +961,14 @@ h1{font-size:clamp(43px,7vw,82px);line-height:.96;letter-spacing:-.075em;margin:
     <div class="topNav"><div class="brand"><div class="brandIcon"></div><span>PRISM</span></div><div class="pills"><span class="pill">96문항</span><span class="pill">12극 연속</span><span class="pill">학습상담 참조형</span><span class="pill">논문 기반 프레임</span></div></div>
     <div class="tag" data-keep-brand><span class="dot"></span><span class="brandPhrase">PRISM · 96문항 정밀 학습 행동 진단 · 다원교육 영재관 <span>조</span><span>준</span><span>모</span>T</span></div>
     <h1><span class="grad">PRISM</span></h1>
+    <div class="inputRow"><input id="studentName" placeholder="학생 이름 또는 닉네임을 입력하세요" aria-label="학생 이름 또는 닉네임을 입력하세요"><button class="btn" id="startBtn" onclick="prismStart()">검사 시작</button></div>
+    <p class="prismTime" id="prismTime"><b>96문항 · 약 15~20분.</b> 정답이 없는 검사입니다. 되고 싶은 모습이 아니라 <b>최근 1~2개월의 실제 공부 모습</b>에 가깝게 답해 주세요.</p>
+    <p class="prismNameMsg" id="prismNameMsg" role="alert" hidden>이름(또는 닉네임)을 먼저 적어 주세요. 결과가 이 이름으로 선생님께 갑니다.</p>
+    <div id="prismResume"></div>
     <p class="sub">공부 성격을 맞히는 검사에서 끝나지 않고, 학생이 어떤 조건에서 공부가 시작되고, 어떤 방식으로 이해하며, 어떤 피드백에서 성장하고, 어떤 상황에서 무너지는지를 찾는 학습 행동 진단 리포트입니다.</p>
+    <details class="noticeFold"><summary>응답 기준 · 문항 출처 · 해석상 확인할 점</summary>
     <div class="notice"><b>응답 기준 안내</b><br>이 검사는 좋고 나쁜 학생을 나누기 위한 검사가 아닙니다. 각 문항은 학생의 실제 학습이 어떻게 시작되고, 어디서 막히며, 어떤 방식으로 회복되는지를 보기 위한 문항입니다. 최근 1~2개월의 실제 공부 모습을 기준으로 답해주세요. 이상적인 모습보다 실제 행동에 가까운 답을 선택할수록 결과가 정확해집니다.<br><br><b>업데이트 기준</b><br>문항은 EBSi 학습유형검사, MSLQ, 자기조절학습검사, 한국교육개발원 자기조절역량 연구에서 공통적으로 다루는 사고유형, 자기주도성, 행동조절, 인지전략, 동기전략, 조력추구, 메타인지 요소를 바탕으로 새롭게 재작성했습니다. <br><br><b>해석상 확인할 점</b><br>이 리포트는 표준화 심리검사 형식보다 교육심리학 기반의 자기보고식 학습 행동 분석 도구입니다. 결과는 실제 수업 참여, 과제 수행, 틀린 문제를 다시 풀어 맞히는 과정, 복습 지속성 자료와 함께 해석할 때 가장 유용합니다.</div>
-    <div class="inputRow"><input id="studentName" placeholder="학생 이름 또는 닉네임을 입력하세요" aria-label="학생 이름 또는 닉네임을 입력하세요"><button class="btn" onclick="startTest()">검사 시작</button></div>
+    </details>
     <div class="actions"><button class="btn secondary" id="demoBtn" hidden onclick="demoFill()">데모 결과 보기 (가짜 답)</button><button class="btn secondary" onclick="scrollToFrames()">논문 기반 프레임 보기</button></div>
   </div>
   <aside class="glass heroSide">
@@ -1298,7 +1342,7 @@ const modeTypes={'완미':'완성 목표 모드','완즉':'완성 피드백 모�
 let answers={};try{answers=JSON.parse(localStorage.getItem('studyPatternAnswers')||'{}')||{};}catch(e){console.warn('저장된 응답을 읽지 못해 초기화합니다.',e);answers={};localStorage.removeItem('studyPatternAnswers');}
 function startTest(){document.getElementById('testArea').classList.remove('hide');document.getElementById('progressBox').classList.remove('hide');document.getElementById('testArea').scrollIntoView({behavior:'smooth'});renderQuestions();updateProgress();}
 function scrollToFrames(){document.getElementById('frames')?.scrollIntoView({behavior:'smooth'});}
-function renderQuestions(){const box=document.getElementById('questions');box.innerHTML='';questions.forEach((q,i)=>{const card=document.createElement('div');card.className='q '+(answers[q.id]?'answered':'');card.id='q'+q.id;card.innerHTML=`<div class="qtop"><div class="qnum">문항 ${q.id}</div><div class="qaxis">${Math.floor(i/12)+1}블록</div></div><p class="qtext">${q.text}</p><div class="opts">${[1,2,3,4,5].map(v=>`<button class="opt ${answers[q.id]==v?'sel':''}" onclick="selectAnswer(${q.id},${v})"><b>${v}</b><br>${['전혀 아니다','아니다','보통이다','그렇다','매우 그렇다'][v-1]}</button>`).join('')}</div>`;box.appendChild(card);});}
+function renderQuestions(){const box=document.getElementById('questions');box.innerHTML='';questions.forEach((q,i)=>{const card=document.createElement('div');card.className='q '+(answers[q.id]?'answered':'');card.id='q'+q.id;card.innerHTML=`<div class="qtop"><div class="qnum">문항 ${q.id}</div><div class="qaxis">${Math.floor(i/12)+1}블록</div></div><p class="qtext">${q.text}</p><div class="opts">${[1,2,3,4,5].map(v=>`<button type="button" class="opt ${answers[q.id]==v?'sel':''}" aria-label="${v} ${['전혀 아니다','아니다','보통이다','그렇다','매우 그렇다'][v-1]}" onclick="selectAnswer(${q.id},${v})"><b>${v}</b><span class="optLbl">${['전혀 아니다','아니다','보통이다','그렇다','매우 그렇다'][v-1]}</span></button>`).join('')}</div>`;box.appendChild(card);});}
 function selectAnswer(id,val){answers[id]=val;localStorage.setItem('studyPatternAnswers',JSON.stringify(answers));const card=document.getElementById('q'+id);card.classList.add('answered');[...card.querySelectorAll('.opt')].forEach((b,idx)=>b.classList.toggle('sel',idx+1===val));updateProgress();}
 function updateProgress(){const n=Object.keys(answers).length;document.getElementById('progressText').textContent=`${n} / ${questions.length}`;document.getElementById('fill').style.width=(n/questions.length*100)+'%';}
 function clearAnswers(){if(confirm('응답을 모두 초기화할까요?')){answers={};localStorage.removeItem('studyPatternAnswers');renderQuestions();updateProgress();}}
@@ -3457,7 +3501,7 @@ document.addEventListener('DOMContentLoaded',v33PatchStaticDOM);
     });
   }
   function settle(payload,v){
-    if(v==='ok'){pendDrop(payload.submitId);markSubmitted(payload,'confirmed');sendNotice(payload,'ok');return true;}
+    if(v==='ok'){pendDrop(payload.submitId);markSubmitted(payload,'confirmed');sendNotice(payload,'ok');try{window.dispatchEvent(new CustomEvent('prism:sent',{detail:{ok:true,payload:payload}}));}catch(e){}return true;}
     pendNote(payload.submitId,v,false);sendNotice(payload,v);return false;
   }
   /* 학생 화면에 «못 닿았다» 를 말한다. 리포트 맨 위, 결과 링크 복사 단추와 함께. */
@@ -8790,6 +8834,138 @@ html.prismAdmin #prismAdminFab{display:block}
 </script>
 <!-- ===== /PRISM 극 간 상관 ===== -->
 
+<script id="prismStudentFlowScript">
+/* ============================================================
+   학생 흐름 (2026-12-10 · 점검 prism-5 · prism-6)
+   ------------------------------------------------------------
+   ① 공용 기기 - 답은 기기에 이름 없이 한 벌만 남고 제출해도 안 지워졌다. 다음 학생이
+      같은 기기로 열면 96문항이 골라진 채 떠서 바로 제출할 수 있었고, 이름 없이 내면
+      «무명학생» 이었다. 풀다가 새로고침하면 이름 칸이 비었다.
+        · 답과 함께 이름·시작 시각을 남긴다(studyPatternMeta)
+        · 열 때 남은 답이 있으면 «○○ 이름으로 n/96 까지 - 이어서 / 새로 시작» 을 묻는다
+          (이름은 가운데를 가린다 - 다음 학생에게 앞 학생 이름을 다 보이지 않게)
+        · 이름이 비면 시작하지 않는다
+        · 시트가 받았다고 답하면(prism-2) 이 기기의 답·이름을 지운다. 리포트는
+          «결과 링크 복사» 로 다시 열린다
+   ② 휴대폰 - 고르면 다음 빈 문항으로 넘어가고, «결과 분석하기» 를 눌렀는데 빈 문항이
+      있으면 그 문항으로 데려가 테두리를 칠한다(예전에는 맨 아래 한 줄뿐이었다).
+   ============================================================ */
+(function(){
+  'use strict';
+  var KEY='studyPatternAnswers', META='studyPatternMeta', PROFILE='studyPatternAnswers_profile_';
+  var startedHere=false;
+  function $(id){return document.getElementById(id);}
+  function total(){try{return (typeof questions!=='undefined'&&questions.length)||96;}catch(e){return 96;}}
+  function stored(){try{var a=JSON.parse(localStorage.getItem(KEY)||'{}')||{};var o={};for(var k in a){var v=Number(a[k]);if(+k>=1&&+k<=total()&&v>=1&&v<=5)o[k]=v;}return o;}catch(e){return {};}}
+  function count(){return Object.keys(stored()).length;}
+  function meta(){try{return JSON.parse(localStorage.getItem(META)||'null')||null;}catch(e){return null;}}
+  function setMeta(m){try{if(m)localStorage.setItem(META,JSON.stringify(m));else localStorage.removeItem(META);}catch(e){}}
+  function nameNow(){var el=$('studentName');return el?String(el.value||'').trim():'';}
+  function mask(n){n=String(n||'');if(n.length<=1)return n;if(n.length===2)return n[0]+'*';return n[0]+new Array(n.length-1).join('*')+n[n.length-1];}
+  function profKey(n){return PROFILE+String(n||'').replace(/\s+/g,'_').replace(/[\\/:*?"<>|]/g,'_');}
+  function special(){try{var q=new URLSearchParams(location.search);return !!(window.__ADMIN_RESTORE_MODE__||window.__S64_FROM_LINK__||q.get('adminRestore')==='1'||q.get('admin')==='1'||/s64=/.test(location.hash));}catch(e){return false;}}
+  function firstMissing(){var a=stored();for(var i=1;i<=total();i++){if(!a[i])return i;}return 0;}
+  function reduced(){try{return window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}}
+  function goCard(id){var c=$('q'+id);if(!c)return;var far=Math.abs(c.getBoundingClientRect().top)>window.innerHeight*2;c.scrollIntoView({behavior:(reduced()||far)?'instant':'smooth',block:'center'});}
+
+  /* 답·이름을 이 기기에서 지운다 */
+  function wipe(names){
+    try{localStorage.removeItem(KEY);}catch(e){}
+    (names||[]).forEach(function(n){if(n)try{localStorage.removeItem(profKey(n));}catch(e){}});
+    setMeta(null);
+    try{answers={};}catch(e){}
+  }
+  function clearAll(){
+    var m=meta();wipe([m&&m.name,nameNow()]);
+    startedHere=false;
+    try{if(typeof renderQuestions==='function')renderQuestions();if(typeof updateProgress==='function')updateProgress();}catch(e){}
+  }
+  function begin(name){
+    var m=meta()||{};
+    setMeta({name:name,startedAt:m.startedAt&&m.name===name?m.startedAt:new Date().toISOString()});
+    startedHere=true;
+    var box=$('prismResume');if(box)box.innerHTML='';
+    var msg=$('prismNameMsg');if(msg)msg.hidden=true;
+    if(typeof window.startTest==='function')window.startTest();
+    var f=firstMissing();
+    if(f>1)setTimeout(function(){goCard(f);},400);
+  }
+  /* 대문 «검사 시작» */
+  window.prismStart=function(){
+    var nm=nameNow(), msg=$('prismNameMsg');
+    if(!nm){if(msg)msg.hidden=false;var el=$('studentName');if(el){el.focus();}return false;}
+    var n=count(), m=meta();
+    if(n>0&&!startedHere&&m&&m.name&&m.name!==nm){
+      if(!window.confirm('이 기기에 다른 이름('+mask(m.name)+')으로 답한 '+n+'문항이 남아 있습니다.\n\n확인: 그 답을 지우고 새로 시작\n취소: 돌아가기'))return false;
+      clearAll();
+    }
+    begin(nm);return true;
+  };
+  function showResume(){
+    var box=$('prismResume');if(!box||special())return;
+    var n=count();if(!n)return;
+    var m=meta();
+    box.innerHTML='';
+    var t=document.createElement('div');
+    t.textContent=(m&&m.name?('«'+mask(m.name)+'» 이름으로 '):'')+n+' / '+total()+' 문항까지 답한 기록이 이 기기에 남아 있습니다.'+(n>=total()?' 결과를 아직 보지 않았다면 이어서 하세요.':'');
+    var go=document.createElement('button');go.type='button';go.className='btn';go.textContent='이어서 하기';
+    go.onclick=function(){var nm=(m&&m.name)||nameNow();var el=$('studentName');if(el&&m&&m.name)el.value=m.name;if(!nm){var msg=$('prismNameMsg');if(msg)msg.hidden=false;if(el)el.focus();return;}begin(nm);};
+    var fresh=document.createElement('button');fresh.type='button';fresh.className='btn secondary';fresh.textContent='새로 시작 (남은 답 지우기)';
+    fresh.onclick=function(){clearAll();var el=$('studentName');if(el){el.value='';el.focus();}box.innerHTML='';};
+    box.appendChild(t);box.appendChild(go);box.appendChild(fresh);
+  }
+  function install(){
+    var el=$('studentName');
+    if(el)el.addEventListener('input',function(){var msg=$('prismNameMsg');if(msg&&nameNow())msg.hidden=true;if(startedHere){var m=meta()||{};m.name=nameNow();setMeta(m);}});
+    /* 고르면 다음 빈 문항으로 */
+    var oldSel=window.selectAnswer;
+    if(typeof oldSel==='function'&&!oldSel._flow){
+      window.selectAnswer=function(id,val){
+        var was=!!stored()[id];
+        var r=oldSel.apply(this,arguments);
+        try{var c=$('q'+id);if(c)c.classList.remove('missing');
+          if(!was&&stored()[id]){var a=stored(),nx=0;for(var i=Number(id)+1;i<=total();i++){if(!a[i]){nx=i;break;}}
+            if(nx&&nx===Number(id)+1)setTimeout(function(){goCard(nx);},220);}
+          if(startedHere&&nameNow()){var m=meta()||{};if(!m.name){m.name=nameNow();setMeta(m);}}
+        }catch(e){}
+        return r;
+      };
+      window.selectAnswer._flow=true;
+    }
+    /* «결과 분석하기» - 빈 문항이 있으면 그리로, 이름이 비면 이름 칸으로 */
+    var oldCalc=window.calculateResult;
+    if(typeof oldCalc==='function'&&!oldCalc._flow){
+      window.calculateResult=async function(){
+        if(!special()&&!window.__PRISM_DEMO__){
+          var a=stored(),miss=[];for(var i=1;i<=total();i++){if(!a[i])miss.push(i);}
+          if(miss.length){
+            document.querySelectorAll('#questions .q.missing').forEach(function(c){c.classList.remove('missing');});
+            miss.forEach(function(i){var c=$('q'+i);if(c)c.classList.add('missing');});
+            var w=$('warn');if(w){w.style.display='block';w.textContent='아직 답하지 않은 문항이 '+miss.length+'개 있습니다. 첫 빈 문항('+miss[0]+'번)으로 옮겼습니다. 빨간 테두리 문항을 채워 주세요.';}
+            goCard(miss[0]);return;
+          }
+          if(!nameNow()){var msg=$('prismNameMsg');if(msg)msg.hidden=false;var el=$('studentName');if(el){el.scrollIntoView({block:'center'});el.focus();}return;}
+        }
+        return oldCalc.apply(this,arguments);
+      };
+      window.calculateResult._flow=true;
+      try{calculateResult=window.calculateResult;}catch(e){}
+    }
+    /* 시트가 받았다고 답하면 이 기기의 답·이름을 지운다(같은 답일 때만) */
+    window.addEventListener('prism:sent',function(ev){
+      try{
+        var d=ev.detail||{};if(!d.ok||!d.payload)return;
+        var a=stored(),pa=d.payload.answers||{};
+        var same=Object.keys(a).length===Object.keys(pa).length&&Object.keys(pa).every(function(k){return Number(pa[k])===Number(a[k]);});
+        if(!same)return;
+        var m=meta();wipe([d.payload.studentName,m&&m.name]);startedHere=false;
+      }catch(e){}
+    });
+    showResume();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(install,0);});else setTimeout(install,0);
+})();
+</script>
 </body>
 </html>
 
