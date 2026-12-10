@@ -25,6 +25,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # 문이 없어도 되는 장과 그 까닭. 비워 두면 이 자는 아무것도 못 막는다.
 NO_DOOR_OK = {
     'index.html': '이 장이 곧 문이다 — GitHub Pages 가 여기로 연다',
+    # 2026-12-10 (점검 english-11 · prism-10). 예전에는 README.md 에 이름이 적힌 것도 «문» 으로
+    # 셌다. 그래서 거는 화면이 0장인 english.html · v2.html 이 «다른 화면이 건다» 로 통과했다.
+    # 이제 .md 는 안 세고, 문 없이 두는 장은 여기에 까닭을 적는다.
+    'english.html': '주소로만 여는 개인 콘솔 — 성인 학습자 2인 전용 영어 과정이고 학원 화면이 아니다',
+    'report.html': '옛 주소 안내 — KMChC 리포트의 옛 사본이던 자리. 이미 나간 링크를 KMChC 로 넘긴다',
+    'answers.html': '옛 주소 안내 — KMChC 응답 기록의 옛 사본이던 자리. 이미 나간 링크를 KMChC 로 넘긴다',
+    '관리자.html': '옛 주소 안내 — KMChC 관리자의 옛 사본이던 자리(저장 안 함). 즐겨찾기를 KMChC 로 넘긴다',
+    'v2.html': '옛 주소 안내 — 쓰지 않는 시안. PRISM 대문(index.html)으로 넘긴다',
 }
 
 
@@ -36,8 +44,9 @@ def mentions():
     2분이 넘게 걸렸고, 검사가 느리면 사람이 안 돌린다. 한 번 읽어 두고
     '나 말고 누가 부르나' 는 그 표에서 뺀다."""
     out = {}
+    # ⚠ *.md 는 안 센다. 설명서에 이름이 적혔다고 그 화면을 «거는» 것은 아니다(english-11).
     pats = (os.path.join(ROOT, '*.html'), os.path.join(ROOT, '*.gs'),
-            os.path.join(ROOT, '*.json'), os.path.join(ROOT, '*.md'))
+            os.path.join(ROOT, '*.json'))
     for pat in pats:
         for p in glob.glob(pat):
             s = open(p, encoding='utf-8', errors='ignore').read()

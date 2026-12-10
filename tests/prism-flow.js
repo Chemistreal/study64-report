@@ -449,6 +449,37 @@ scene('결과 링크 · 신뢰도 · PDF', async (browser) => {
   await k.close();
 });
 
+/* ── prism-10 · KMChC 옛 사본은 저장하지 않고, 나간 링크는 그대로 넘긴다 ── */
+scene('KMChC 옛 사본 주소', async (browser) => {
+  const fs = require('fs');
+  for (const [page, want] of [['report.html', '/KMChC/report.html'], ['answers.html', '/KMChC/answers.html'],
+                               ['관리자.html', '/KMChC/%EA%B4%80%EB%A6%AC%EC%9E%90.html'], ['v2.html', '/study64-report/index.html']]) {
+    const ctx = await browser.newContext({ serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    const posts = [];
+    /* 배포 주소(https)를 흉내 낸다 — 이 저장소 파일은 로컬에서, KMChC 는 빈 쪽으로 */
+    await p.route('**/*', route => {
+      const u = new URL(route.request().url());
+      if (route.request().method() === 'POST') posts.push(u.href);
+      if (u.hostname === 'chemistreal.github.io' && u.pathname.startsWith('/study64-report/')) {
+        const f = path.join(ROOT, decodeURIComponent(u.pathname.replace('/study64-report/', '')));
+        if (fs.existsSync(f)) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fs.readFileSync(f) });
+      }
+      if (u.hostname === 'chemistreal.github.io') return route.fulfill({ status: 200, contentType: 'text/html', body: '<p>KMChC</p>' });
+      return route.abort();
+    });
+    p.on('pageerror', () => {});
+    await p.goto('https://chemistreal.github.io/study64-report/' + encodeURI(page) + '?d=QUJD&n=%ED%85%8C%EC%8A%A4%ED%8A%B8%EA%B0%91#x=1',
+                 { waitUntil: 'domcontentloaded' }).catch(() => {});
+    await p.waitForTimeout(1200);
+    const u = new URL(p.url());
+    chk(`${page} → ${decodeURIComponent(want)} 로 넘기고 ?d= · ?n= · #… 를 그대로 들고 간다`,
+        u.pathname === want && u.search.indexOf('d=QUJD') >= 0 && u.search.indexOf('n=') >= 0 && u.hash === '#x=1', `(${u.pathname}${u.search}${u.hash})`);
+    chk(`${page} 는 어디로도 저장하지 않는다`, posts.length === 0, `(${posts.length}건)`);
+    await ctx.close();
+  }
+});
+
 (async () => {
   const srv = spawn(process.execPath, ['-e', `
     const http=require('http'),fs=require('fs'),p=require('path');

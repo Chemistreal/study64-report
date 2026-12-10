@@ -14,6 +14,10 @@
        report.html   169자 · "리포트 데이터가 없습니다. 선생님께…"
        index.html  1,407자
 
+   ⚠ 2026-12-10: report.html 은 PRISM 리포트가 아니라 KMChC 화학 진단의 옛 사본이었다
+     (점검 prism-10). 이제 KMChC 로 넘기는 안내 화면이라 여기서 안 잰다. PRISM 리포트는
+     index.html 안에서 그려지고, 제출이 죽었을 때는 tests/prism-flow.js 가 잰다.
+
    **0인 채로 두려고** 둔다. 이 자가 잡는 것은 두 가지다.
 
      ① 창구가 죽었을 때 화면이 **빈 흰 종이**가 되는 것
@@ -43,7 +47,6 @@ const MIN_TEXT = 60;        // 이보다 적으면 사실상 빈 화면이다
 const SAYS = /오류|실패|다시|잠시|불러오|연결|없습니다|문제가|선생님께/;
 
 const PAGES = [
-  ['report.html?id=r00000000', '학부모 리포트 (문자로 나간다)'],
   ['index.html', '진단 대문'],
 ];
 const WAYS = [

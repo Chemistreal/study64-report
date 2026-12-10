@@ -15,8 +15,10 @@
    (`docs/앱별-전수조사.md` 4절 첫째 칸). 여기서는 브라우저를 3G 로 조이고
    글꼴 창구를 침묵시킨 뒤 **첫 그림이 실제로 생기는지**를 잰다.
 
-   report.html 은 **학부모가 문자로 받은 링크로 여는 PRISM 리포트**다. 학원
+   학부모는 PRISM 리포트를 **문자로 받은 링크(index.html#s64=…)로 연다.** 학원
    와이파이·회사 망·통신 장애 어느 하나만 걸려도 학부모는 빈 화면을 본다.
+   (예전 주석은 report.html 을 PRISM 리포트라 적었는데, 그것은 KMChC 화학 진단의
+   옛 사본이었다 — 2026-12-10 점검 prism-10. 지금은 KMChC 로 넘기는 안내 화면이다.)
 
    여기서 지키는 것:
    - 글꼴 창구가 **아예 대답하지 않아도** 화면이 뜬다
@@ -146,9 +148,16 @@ async function open(browser, answerFonts) {
     }
 
     console.log('\n── 글꼴이 오면 그대로 적용된다 ──');
-    {
+    /* 바깥 글꼴을 미뤄 읽는 장을 골라 잰다. 예전에는 report.html 을 박아 두었는데, 그것은
+       KMChC 화학 진단의 옛 사본이었고(2026-12-10 · prism-10) 지금은 글꼴이 없는 안내 화면이다.
+       미룬 글꼴이 0곳이면 잴 것이 없다고 말한다 — 새로 붙는 막는 글꼴은 font_block.py 가 잡는다. */
+    const fs = require('fs');
+    const withFont = fs.readdirSync(ROOT).filter(f => f.endsWith('.html')).sort()
+      .find(f => /fonts\.googleapis\.com|cdn\.jsdelivr\.net/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+    if (!withFont) console.log('  미룬 바깥 글꼴이 있는 장이 0곳이다 — 잴 것이 없다');
+    else {
       const { ctx, p } = await open(browser, true);
-      await p.goto(`http://localhost:${PORT}/report.html`,
+      await p.goto(`http://localhost:${PORT}/${encodeURI(withFont)}`,
                    { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
       const ok = await p.waitForFunction(() => {
         const L = [...document.querySelectorAll('link[rel=stylesheet]')]
