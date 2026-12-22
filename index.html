@@ -691,6 +691,11 @@ h1{font-size:clamp(43px,7vw,82px);line-height:.96;letter-spacing:-.075em;margin:
 @media print{.s64acq{border-color:#c9a227!important;background:#fff8e1!important;color:#333!important}}
 #prismResume{margin-top:14px;padding:14px 15px;border-radius:16px;border:1px solid rgba(119,255,214,.45);background:rgba(119,255,214,.08);font-size:14px;line-height:1.6}
 #prismResume .btn{margin:10px 8px 0 0;padding:11px 18px;font-size:14px}
+.prismPageNav{display:none;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;margin:16px 0 0}
+.prismPageNav .btn{min-height:50px;padding:12px 20px;font-size:16px;white-space:nowrap}
+.prismPageNav #prismPageNext{min-width:132px}
+.prismPageNow{text-align:center;font-size:14px;line-height:1.45;color:var(--muted)}.prismPageNow b{display:block;color:var(--text);font-size:15px}
+@media print{.prismPageNav{display:none!important}}
 .q.missing{border-color:#ff9aa5!important;box-shadow:0 0 0 3px rgba(255,154,165,.35)!important}
 @media(max-width:980px){.opts{grid-template-columns:repeat(5,1fr)}}
 @media(max-width:560px){
@@ -713,6 +718,21 @@ h1{font-size:clamp(43px,7vw,82px);line-height:.96;letter-spacing:-.075em;margin:
   #testArea .opt b{display:block;font-size:19px;line-height:1.1}
   #testArea .opt .optLbl{display:none}
   #testArea .opt:first-child .optLbl,#testArea .opt:last-child .optLbl{display:block;font-size:12px;margin-top:2px;white-space:nowrap;letter-spacing:-.04em}
+  /* 96문항을 이미 있는 8블록(12문항씩)으로 나눠 한 쪽씩 보인다(2026-12-22 · prism-5 ②).
+     카드는 96장 다 그려 두고 이 쪽 것만 보인다 - 답을 고르고 저장하고 채점하는 길은 그대로다.
+     몇 쪽인지는 #testArea 의 data-page(1~8). 넓은 화면에서는 이 규칙이 안 걸려 예전처럼 죽 이어진다. */
+  #testArea .q{scroll-margin-top:58px}
+  #testArea[data-page="1"] .q:nth-child(n+13){display:none}
+  #testArea[data-page="2"] .q:nth-child(-n+12),#testArea[data-page="2"] .q:nth-child(n+25){display:none}
+  #testArea[data-page="3"] .q:nth-child(-n+24),#testArea[data-page="3"] .q:nth-child(n+37){display:none}
+  #testArea[data-page="4"] .q:nth-child(-n+36),#testArea[data-page="4"] .q:nth-child(n+49){display:none}
+  #testArea[data-page="5"] .q:nth-child(-n+48),#testArea[data-page="5"] .q:nth-child(n+61){display:none}
+  #testArea[data-page="6"] .q:nth-child(-n+60),#testArea[data-page="6"] .q:nth-child(n+73){display:none}
+  #testArea[data-page="7"] .q:nth-child(-n+72),#testArea[data-page="7"] .q:nth-child(n+85){display:none}
+  #testArea[data-page="8"] .q:nth-child(-n+84){display:none}
+  #testArea[data-page] .prismPageNav{display:grid}
+  /* «결과 분석하기 · 응답 초기화» 는 마지막 쪽에서, 또는 다 답했을 때 */
+  #testArea[data-page]:not([data-page="8"]):not([data-full]) .bottomActions{display:none}
 }
 </style>
 </head>
@@ -770,6 +790,11 @@ h1{font-size:clamp(43px,7vw,82px);line-height:.96;letter-spacing:-.075em;margin:
 <section id="testArea" class="hide">
   <div class="sectionHead"><div><h2>검사 문항</h2><p>각 문항에 대해 현재 공부 습관과 가장 가까운 선택지를 고르세요.</p></div><div class="chipRow"><span class="chip">1 전혀 아니다</span><span class="chip">3 보통이다</span><span class="chip">5 매우 그렇다</span></div></div>
   <div class="test" id="questions"></div>
+  <nav class="prismPageNav" id="prismPageNav" aria-label="문항 쪽 넘기기">
+    <button type="button" class="btn secondary" id="prismPagePrev">이전</button>
+    <span class="prismPageNow" id="prismPageNow" role="status"></span>
+    <button type="button" class="btn" id="prismPageNext">다음</button>
+  </nav>
   <div class="warn" id="warn">아직 답하지 않은 문항이 있습니다.</div>
   <div class="bottomActions"><button class="btn gold" onclick="calculateResult()">결과 분석하기</button><button class="btn secondary" onclick="clearAnswers()">응답 초기화</button></div>
 </section>
@@ -6446,6 +6471,9 @@ html.prismAdmin #prismAdminFab{display:block}
           «결과 링크 복사» 로 다시 열린다
    ② 휴대폰 - 고르면 다음 빈 문항으로 넘어가고, «결과 분석하기» 를 눌렀는데 빈 문항이
       있으면 그 문항으로 데려가 테두리를 칠한다(예전에는 맨 아래 한 줄뿐이었다).
+   ③ 휴대폰 쪽 나누기(2026-12-22) - 12문항씩 여덟 쪽. 쪽 끝 «다음» 은 그 쪽에 빈 문항이
+      있으면 먼저 그 문항으로 데려가고, 한 번 더 누르면 비워 둔 채 넘어간다. 답은 고르는
+      순간 저장되므로 쪽을 오가거나 새로고침해도 남고, 이어서 하면 첫 빈 문항의 쪽이 열린다.
    ============================================================ */
 (function(){
   'use strict';
@@ -6463,7 +6491,41 @@ html.prismAdmin #prismAdminFab{display:block}
   function special(){try{var q=new URLSearchParams(location.search);return !!(window.__ADMIN_RESTORE_MODE__||window.__S64_FROM_LINK__||q.get('adminRestore')==='1'||q.get('admin')==='1'||/s64=/.test(location.hash));}catch(e){return false;}}
   function firstMissing(){var a=stored();for(var i=1;i<=total();i++){if(!a[i])return i;}return 0;}
   function reduced(){try{return window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}}
-  function goCard(id){var c=$('q'+id);if(!c)return;var far=Math.abs(c.getBoundingClientRect().top)>window.innerHeight*2;c.scrollIntoView({behavior:(reduced()||far)?'instant':'smooth',block:'center'});}
+  /* 쪽(휴대폰만). 넓은 화면에서도 번호는 따라가지만 보이는 것은 바뀌지 않는다. */
+  var PER=12,page=1,skipOk=0,mv=0;
+  function pages(){return Math.ceil(total()/PER);}
+  function pageOf(id){return Math.max(1,Math.min(pages(),Math.ceil(Number(id)/PER)));}
+  function paged(){try{return window.matchMedia('(max-width:560px)').matches;}catch(e){return false;}}
+  function missingIn(p){var a=stored(),o=[];for(var i=(p-1)*PER+1;i<=Math.min(p*PER,total());i++){if(!a[i])o.push(i);}return o;}
+  function drawNav(){
+    var ta=$('testArea');if(!ta)return;
+    ta.setAttribute('data-page',String(page));
+    if(count()>=total())ta.setAttribute('data-full','1');else ta.removeAttribute('data-full');
+    var now=$('prismPageNow'),prev=$('prismPagePrev'),next=$('prismPageNext');if(!now||!prev||!next)return;
+    var left=missingIn(page).length,h='<b>'+page+' / '+pages()+'쪽</b>'+(left?'남은 문항 '+left+'개':'다 답했습니다');
+    if(now.innerHTML!==h)now.innerHTML=h;
+    prev.style.visibility=page>1?'visible':'hidden';
+    next.style.display=page<pages()?'':'none';
+  }
+  function setPage(p){clearTimeout(mv);p=Math.max(1,Math.min(pages(),Number(p)||1));if(p!==page){page=p;skipOk=0;}drawNav();}
+  /* 고른 뒤의 자동 이동은 하나만 남긴다. 그새 쪽을 넘기면 지운다 - 안 그러면 0.2초 뒤 앞쪽으로 되돌아간다. */
+  function later(f){clearTimeout(mv);mv=setTimeout(f,220);}
+  function flipTo(p){var t=$('addonToast');if(t)t.classList.remove('show');setPage(p);var c=$('q'+((page-1)*PER+1));if(c)c.scrollIntoView({behavior:'instant',block:'start'});}
+  function say(msg){var t=$('addonToast');if(!t){t=document.createElement('div');t.id='addonToast';t.className='addonToast';document.body.appendChild(t);}
+    t.setAttribute('role','status');t.textContent=msg;t.classList.add('show');clearTimeout(say._t);say._t=setTimeout(function(){t.classList.remove('show');},3200);}
+  function pageNext(){
+    var miss=missingIn(page);
+    if(miss.length&&skipOk!==page){
+      skipOk=page;
+      document.querySelectorAll('#questions .q.missing').forEach(function(c){c.classList.remove('missing');});
+      miss.forEach(function(i){var c=$('q'+i);if(c)c.classList.add('missing');});
+      goCard(miss[0]);
+      say('아직 답하지 않은 문항이 '+miss.length+'개 있어 '+miss[0]+'번으로 옮겼습니다. 비워 두고 넘어가려면 «다음» 을 한 번 더 누르세요.');
+      return;
+    }
+    flipTo(page+1);
+  }
+  function goCard(id){var c=$('q'+id);if(!c)return;setPage(pageOf(id));var far=Math.abs(c.getBoundingClientRect().top)>window.innerHeight*2;c.scrollIntoView({behavior:(reduced()||far)?'instant':'smooth',block:'center'});}
 
   /* 답·이름을 이 기기에서 지운다 */
   function wipe(names){
@@ -6474,7 +6536,7 @@ html.prismAdmin #prismAdminFab{display:block}
   }
   function clearAll(){
     var m=meta();wipe([m&&m.name,nameNow()]);
-    startedHere=false;
+    startedHere=false;setPage(1);
     try{if(typeof renderQuestions==='function')renderQuestions();if(typeof updateProgress==='function')updateProgress();}catch(e){}
   }
   function begin(name){
@@ -6485,7 +6547,9 @@ html.prismAdmin #prismAdminFab{display:block}
     var msg=$('prismNameMsg');if(msg)msg.hidden=true;
     if(typeof window.startTest==='function')window.startTest();
     var f=firstMissing();
+    setPage(f?pageOf(f):pages());
     if(f>1)setTimeout(function(){goCard(f);},400);
+    else if(!f&&paged())setTimeout(function(){var b=document.querySelector('#testArea .bottomActions');if(b)b.scrollIntoView({behavior:'instant',block:'center'});},400);
   }
   /* 대문 «검사 시작» */
   window.prismStart=function(){
@@ -6520,15 +6584,32 @@ html.prismAdmin #prismAdminFab{display:block}
       window.selectAnswer=function(id,val){
         var was=!!stored()[id];
         var r=oldSel.apply(this,arguments);
-        try{var c=$('q'+id);if(c)c.classList.remove('missing');
+        try{var c=$('q'+id),hadMark=!!(c&&c.classList.contains('missing'));if(c)c.classList.remove('missing');
           if(!was&&stored()[id]){var a=stored(),nx=0;for(var i=Number(id)+1;i<=total();i++){if(!a[i]){nx=i;break;}}
-            if(nx&&nx===Number(id)+1)setTimeout(function(){goCard(nx);},220);}
+            if(paged()){
+              /* 쪽 끝 문항이면 넘기지 않고 «다음» 을 보여 준다. 빨간 테두리를 채우던 중이면 다음 테두리로 간다. */
+              var mk=hadMark&&document.querySelector('#questions .q.missing'),to=(nx===Number(id)+1&&pageOf(nx)===page)?nx:(mk?Number(mk.id.slice(1)):0);
+              if(to)later(function(){goCard(to);});
+              else if(!missingIn(page).length)later(function(){var n=count()>=total()?document.querySelector('#testArea .bottomActions'):$('prismPageNav');if(n)n.scrollIntoView({behavior:reduced()?'instant':'smooth',block:'center'});});
+            }
+            else if(nx&&nx===Number(id)+1)setTimeout(function(){goCard(nx);},220);}
+          if(paged())drawNav();else setPage(pageOf(id));
           if(startedHere&&nameNow()){var m=meta()||{};if(!m.name){m.name=nameNow();setMeta(m);}}
         }catch(e){}
         return r;
       };
       window.selectAnswer._flow=true;
     }
+    /* 쪽 넘기기 · 진행판의 «n블록» · «첫 미응답으로 이동» · «응답 초기화» 도 쪽을 따라간다 */
+    var pn=$('prismPageNext'),pp=$('prismPagePrev');
+    if(pn)pn.addEventListener('click',pageNext);
+    if(pp)pp.addEventListener('click',function(){flipTo(page-1);});
+    var wrapPage=function(k,before,after){var old=window[k];if(typeof old!=='function'||old._page)return;window[k]=function(){if(before)before.apply(this,arguments);var r=old.apply(this,arguments);if(after)after();return r;};for(var f in old)window[k][f]=old[f];window[k]._page=true;};
+    wrapPage('addonGoBlock',function(b){setPage(b);});
+    wrapPage('addonGoFirstUnanswered',function(){var f=firstMissing();setPage(f?pageOf(f):pages());});
+    wrapPage('clearAnswers',null,function(){if(!count()){if(paged()&&page>1)flipTo(1);else setPage(1);}});
+    wrapPage('updateProgress',null,drawNav);
+    drawNav();
     /* «결과 분석하기» - 빈 문항이 있으면 그리로, 이름이 비면 이름 칸으로 */
     var oldCalc=window.calculateResult;
     if(typeof oldCalc==='function'&&!oldCalc._flow){

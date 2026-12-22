@@ -372,7 +372,10 @@ scene('휴대폰 화면', async (browser) => {
   const m = await p.evaluate(() => {
     const q1 = document.getElementById('q1'), ta = document.getElementById('testArea'), pb = document.getElementById('progressBox');
     const tops = [...q1.querySelectorAll('.opt')].map(o => Math.round(o.getBoundingClientRect().top));
-    return { card: q1.getBoundingClientRect().height, area: ta.getBoundingClientRect().height,
+    /* 쪽을 나눈 뒤로는 한 쪽만 보인다. 이 자는 96문항 전체 길이를 재는 것이라 쪽 표시를 잠깐 떼고 잰다. */
+    const pg = ta.dataset.page; delete ta.dataset.page;
+    const area = ta.getBoundingClientRect().height; ta.dataset.page = pg;
+    return { card: q1.getBoundingClientRect().height, area,
       prog: pb.getBoundingClientRect().height, row: new Set(tops).size, w: document.documentElement.scrollWidth };
   });
   chk('보기 다섯 개가 가로 한 줄이다', m.row === 1, `(줄 ${m.row})`);
@@ -385,6 +388,13 @@ scene('휴대폰 화면', async (browser) => {
   const adv = await p.evaluate(() => { const r = document.getElementById('q2').getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; });
   chk('고르면 다음 문항이 화면에 들어온다', adv);
   await p.evaluate(() => { for (let i = 2; i <= 10; i++) window.selectAnswer(i, 3); });
+  /* 쪽을 나눈 뒤(2026-12-22) 전제가 바뀌었다: 첫 쪽 끝의 단추는 «다음» 이고, «결과 분석하기» 는
+     마지막 쪽에 있다. 그래서 마지막 쪽으로 가서 누른다. 재는 것(첫 빈 문항으로 · 86칸)은 그대로다. */
+  const end1 = await p.evaluate(() => ({ next: document.getElementById('prismPageNext').getBoundingClientRect().height,
+    calc: document.querySelector('.bottomActions .btn.gold').getBoundingClientRect().height }));
+  chk('첫 쪽 끝에는 «다음» 이 있고 «결과 분석하기» 는 없다', end1.next >= 44 && end1.calc === 0, `(다음 ${Math.round(end1.next)}px)`);
+  await p.evaluate(() => window.addonGoBlock(8));
+  await p.waitForTimeout(500);
   await p.click('.bottomActions .btn.gold');
   await p.waitForTimeout(900);
   const miss = await p.evaluate(() => { const c = document.getElementById('q11'); const r = c.getBoundingClientRect();
@@ -392,6 +402,85 @@ scene('휴대폰 화면', async (browser) => {
       n: document.querySelectorAll('#questions .q.missing').length }; });
   chk('빈 문항이 있으면 첫 빈 문항(11번)으로 데려가 테두리를 칠한다', miss.seen && miss.mark && miss.n === 86, `(보임 ${miss.seen} · 칠한 칸 ${miss.n})`);
   await ctx.close();
+});
+
+/* ── prism-5 ② · 휴대폰에서는 12문항씩 여덟 쪽 ────────────────────── */
+scene('휴대폰 쪽 나누기', async (browser) => {
+  const ANS = i => (i * 7) % 5 + 1;                         // 손가락으로 누를 답 96개
+  const shown = p => p.evaluate(() => {
+    const v = [...document.querySelectorAll('#questions .q')].filter(c => c.getBoundingClientRect().height > 0).map(c => +c.id.slice(1));
+    const top = [...document.querySelectorAll('#questions .q')].find(c => { const r = c.getBoundingClientRect(); return r.height > 0 && r.bottom > 60 && r.top < innerHeight; });
+    return { from: v[0], to: v[v.length - 1], n: v.length, all: document.querySelectorAll('#questions .q').length, now: document.getElementById('prismPageNow').innerText.replace(/\s+/g, ' '), top: top ? +top.id.slice(1) : 0 };
+  });
+  const open = async (vp, sent) => {
+    const ctx = await browser.newContext(Object.assign({ serviceWorkers: 'block', reducedMotion: 'reduce' }, vp));
+    const p = await ctx.newPage();
+    await gate(p, 'ok', sent);
+    p.on('pageerror', () => {}); p.on('dialog', d => d.accept());
+    await p.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(700);
+    return { ctx, p };
+  };
+  const PHONE = { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true };
+  const sentM = [], sentD = [];
+  const { ctx, p } = await open(PHONE, sentM);
+  await p.fill('#studentName', '테스트갑'); await p.click('#startBtn'); await p.waitForTimeout(500);
+  const s1 = await shown(p);
+  chk('첫 쪽에는 1~12번만 보인다(카드 96장은 다 있다)', s1.from === 1 && s1.to === 12 && s1.n === 12 && s1.all === 96, `(${s1.from}~${s1.to} · ${s1.now})`);
+  const h1 = await p.evaluate(() => document.getElementById('testArea').getBoundingClientRect().height);
+  chk('한 쪽이 화면 5장 안쪽이다', h1 / 740 <= 5, `(${(h1 / 740).toFixed(1)}장)`);
+  const tap = i => p.click(`#q${i} .opt:nth-child(${ANS(i)})`);
+  for (let i = 1; i <= 12; i++) if (i !== 5) await tap(i);
+  await p.waitForTimeout(400);
+  await p.click('#prismPageNext'); await p.waitForTimeout(400);
+  const hole = await p.evaluate(() => { const c = document.getElementById('q5'), r = c.getBoundingClientRect(); return { seen: r.top >= 0 && r.bottom <= innerHeight, mark: c.classList.contains('missing'), msg: (document.getElementById('addonToast') || {}).innerText || '' }; });
+  const s2 = await shown(p);
+  chk('빠뜨린 문항(5번)이 있으면 «다음» 이 그 문항으로 데려간다', s2.from === 1 && hole.seen && hole.mark && /5번으로 옮겼습니다/.test(hole.msg), `(«${hole.msg}»)`);
+  await p.click('#prismPageNext'); await p.waitForTimeout(300);
+  const s3 = await shown(p);
+  chk('한 번 더 누르면 비워 두고 다음 쪽(13~24번)으로 간다', s3.from === 13 && s3.to === 24 && s3.top === 13, `(${s3.from}~${s3.to} · 맨 위 ${s3.top}번)`);
+  await tap(13); await tap(14); await p.waitForTimeout(300);
+  await p.click('#prismPagePrev'); await p.waitForTimeout(300);
+  const back = await p.evaluate(() => ({ sel: document.querySelectorAll('#q1 .opt.sel,#q12 .opt.sel').length, ls: Object.keys(JSON.parse(localStorage.getItem('studyPatternAnswers'))).length }));
+  chk('앞쪽으로 돌아가도 고른 답이 그대로다', back.sel === 2 && back.ls === 13, `(고른 표시 ${back.sel} · 저장 ${back.ls})`);
+  await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForTimeout(800);
+  await p.click('#prismResume .btn'); await p.waitForTimeout(800);
+  const s4 = await shown(p), kept = await p.evaluate(() => JSON.parse(localStorage.getItem('studyPatternAnswers')));
+  chk('새로고침하고 이어서 하면 첫 빈 문항(5번)의 쪽이 열리고 답 13개가 그대로다', s4.from === 1 && s4.top <= 5 && Object.keys(kept).length === 13 && Object.keys(kept).every(k => kept[k] === ANS(+k)), `(${s4.from}~${s4.to} · 답 ${Object.keys(kept).length})`);
+  await tap(5); await p.waitForTimeout(400);
+  const nav = await p.evaluate(() => { const r = document.getElementById('prismPageNav').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+  chk('쪽을 다 채우면 «다음» 이 화면에 들어온다', nav);
+  await p.evaluate(() => window.addonGoBlock(3)); await p.waitForTimeout(400);
+  /* 고른 뒤 0.2초에 도는 자동 이동이, 그새 넘긴 쪽을 되돌리면 안 된다 */
+  const quick = await p.evaluate(() => new Promise(ok => { window.selectAnswer(25, 1); window.addonGoBlock(4); setTimeout(() => ok(document.getElementById('testArea').dataset.page), 700); }));
+  chk('답을 고르자마자 쪽을 넘겨도 앞쪽으로 되돌아가지 않는다', quick === '4', `(${quick}쪽)`);
+  await p.evaluate(() => window.addonGoBlock(1)); await p.waitForTimeout(500);
+  for (let b = 2; b <= 8; b++) {
+    await p.click('#prismPageNext'); await p.waitForTimeout(150);
+    for (let i = (b - 1) * 12 + 1; i <= b * 12; i++) if (i !== 13 && i !== 14) await tap(i);
+    await p.waitForTimeout(300);
+  }
+  const last = await p.evaluate(() => ({ next: document.getElementById('prismPageNext').getBoundingClientRect().height, calc: document.querySelector('.bottomActions .btn.gold').getBoundingClientRect().height, t: document.getElementById('progressText').textContent }));
+  chk('마지막 쪽에는 «다음» 대신 «결과 분석하기» 가 있다', last.next === 0 && last.calc >= 44, `(${last.t})`);
+  const lsM = await p.evaluate(() => localStorage.getItem('studyPatternAnswers'));
+  await p.click('.bottomActions .btn.gold'); await p.waitForSelector('#myCleanReport', { timeout: 20000 }); await p.waitForTimeout(2500);
+  const repM = await p.evaluate(() => document.getElementById('premiumLongReport').innerHTML);
+  await ctx.close();
+
+  /* 넓은 화면: 예전처럼 96문항이 죽 이어지고, 같은 답이면 저장 · 전송 · 리포트가 글자까지 같다 */
+  const d = await open({ viewport: { width: 1280, height: 900 } }, sentD);
+  await d.p.fill('#studentName', '테스트갑'); await d.p.click('#startBtn'); await d.p.waitForTimeout(400);
+  const sd = await shown(d.p), navD = await d.p.evaluate(() => document.getElementById('prismPageNav').getBoundingClientRect().height);
+  chk('넓은 화면에서는 96문항이 한 장에 이어지고 쪽 단추가 없다', sd.n === 96 && navD === 0, `(보이는 카드 ${sd.n})`);
+  for (let i = 1; i <= 96; i++) await d.p.click(`#q${i} .opt:nth-child(${ANS(i)})`);
+  const lsD = await d.p.evaluate(() => localStorage.getItem('studyPatternAnswers'));
+  await d.p.click('.bottomActions .btn.gold'); await d.p.waitForSelector('#myCleanReport', { timeout: 20000 }); await d.p.waitForTimeout(2500);
+  const repD = await d.p.evaluate(() => document.getElementById('premiumLongReport').innerHTML);
+  await d.ctx.close();
+  const bare = x => { const j = JSON.parse(x || '{}'); delete j.submittedAtClient; delete j.browserInfo; return JSON.stringify(j); };
+  chk('휴대폰(쪽)과 넓은 화면(죽)에서 같은 답이면 저장된 답이 글자까지 같다', lsM === lsD && Object.keys(JSON.parse(lsM)).length === 96);
+  chk('시트로 가는 몸통도 같다', sentM.length === 1 && sentD.length === 1 && bare(sentM[0]) === bare(sentD[0]), `(${sentM.length}건 · ${sentD.length}건)`);
+  chk('리포트 해석도 같다', repM.length > 5000 && repM === repD, `(${repM.length}자)`);
 });
 
 /* ── prism-8 · 결과 링크는 어느 기기에서 열어도 같은 신뢰도 · 앱 안 브라우저 PDF ── */
