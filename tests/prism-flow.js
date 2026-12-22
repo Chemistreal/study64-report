@@ -535,7 +535,56 @@ scene('결과 링크 · 신뢰도 · PDF', async (browser) => {
   chk('카카오톡 안에서 «PDF 저장» 을 누르면 까닭과 «다른 브라우저로 열기» 가 뜬다', /카카오톡/.test(ki.box) && /다른 브라우저로 열기/.test(ki.box) && /결과 링크 복사/.test(ki.box),
       `(«${ki.box.replace(/\s+/g, ' ').slice(0, 50)}»)`);
   chk('카카오톡 안에서는 막힌 인쇄 창을 부르지 않는다', ki.printed === 0);
+  /* 상자의 «PDF 파일로 저장» → 파일을 만들고 «파일 열기» 를 내민다 */
+  await pk.evaluate(() => { document.getElementById('s64inapp').remove(); window.s64print('1p'); });
+  await pk.click('#s64inapp button:has-text("PDF 파일로 저장")');
+  await pk.waitForFunction(() => window.__s64pdfLast, null, { timeout: 90000 });
+  await pk.waitForSelector('#s64pdfOpen', { timeout: 10000 }).catch(() => {});
+  const kf = await pk.evaluate(async () => { const o = document.getElementById('s64pdfOpen'); if (!o) return { last: window.__s64pdfLast };
+    const b = new Uint8Array(await (await fetch(o.href)).arrayBuffer());
+    return { last: window.__s64pdfLast, head: String.fromCharCode(...b.slice(0, 5)), size: b.length, box: document.getElementById('s64inapp').innerText, w: document.documentElement.scrollWidth }; });
+  chk('카카오톡 안에서도 PDF 파일이 만들어지고 «파일 열기» 가 뜬다', kf.head === '%PDF-' && kf.size > 50000 && /파일 열기/.test(kf.box) && /다른 브라우저로 열기/.test(kf.box),
+      `(${kf.last && (kf.last.error || kf.last.pages + '쪽 · ' + Math.round(kf.last.bytes / 1024) + 'KB')})`);
   await k.close();
+
+  /* 보통 브라우저: 단추를 누르면 파일이 내려온다. 바깥 주소에서는 아무것도 안 받는다 */
+  const w = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+  const pw = await w.newPage();
+  await gate(pw, 'ok', []);
+  pw.on('pageerror', () => {});
+  await pw.goto(BASE + 'index.html' + hash, { waitUntil: 'domcontentloaded' });
+  await pw.waitForTimeout(2600);
+  const libs = () => pw.evaluate(() => performance.getEntriesByType('resource').filter(e => /vendor\//.test(e.name)).length);
+  chk('PDF 라이브러리는 누르기 전에는 받지 않는다', await libs() === 0);
+  const outside = []; pw.on('request', r => { if (!/^(blob:|data:|http:\/\/(localhost|127\.0\.0\.1))/.test(r.url())) outside.push(r.url()); });
+  const same = () => pw.evaluate(() => { const c = document.getElementById('myCleanReport').cloneNode(true); c.querySelectorAll('.s64bar,.s64btns').forEach(e => e.remove()); return c.outerHTML; });
+  const before = await same();
+  const dl = pw.waitForEvent('download', { timeout: 100000 }).catch(() => null);
+  await pw.click('.s64btns button:has-text("PDF 파일로 저장")');
+  const got = await dl;
+  const buf = got ? require('fs').readFileSync(await got.path()) : Buffer.alloc(0);
+  const last = await pw.evaluate(() => window.__s64pdfLast || {});
+  const nPage = (buf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length;
+  chk('«PDF 파일로 저장» 이 파일을 내려 준다', buf.slice(0, 5).toString() === '%PDF-' && nPage >= 10 && nPage === last.pages && /\.pdf$/.test(last.name || ''), `(${nPage}쪽 · ${Math.round(buf.length / 1024)}KB ${last.error || ''})`);
+  chk('쪽 경계가 글줄이나 그림을 가르지 않는다', last.torn === 0, `(가른 곳 ${last.torn})`);
+  chk('PDF 를 만드는 동안 바깥 주소에 아무것도 청하지 않는다', outside.length === 0, `(${outside.length}건)`);
+  chk('보던 화면은 그대로다', before === await same());
+  const raw = await pw.evaluate(() => (document.getElementById('myCleanReport').innerText.match(/\d+\.\d{4,}/g) || []).slice(0, 3));
+  chk('리포트에 다듬지 않은 소수가 찍히지 않는다', raw.length === 0, `(${raw.join(' · ') || '없음'})`);
+  /* 라이브러리를 못 받으면(끊김) 말없이 멈추지 않는다 */
+  await w.close();
+  const x = await browser.newContext({ serviceWorkers: 'block' });
+  const px = await x.newPage();
+  await gate(px, 'ok', []);
+  await px.route('**/vendor/**', r => r.abort());
+  px.on('pageerror', () => {});
+  await px.goto(BASE + 'index.html' + hash, { waitUntil: 'domcontentloaded' });
+  await px.waitForTimeout(2600);
+  await px.click('.s64btns button:has-text("PDF 파일로 저장")');
+  await px.waitForTimeout(800);
+  const bad = await px.evaluate(() => ({ say: (document.getElementById('s64pdfSay') || {}).innerText || '', btn: document.querySelector('.s64btns .btn').disabled }));
+  chk('못 만들면 못 만들었다고 말하고 단추를 되돌린다', /만들지 못했습니다/.test(bad.say) && !bad.btn, `(«${bad.say.slice(0, 30)}»)`);
+  await x.close();
 });
 
 /* ── prism-10 · KMChC 옛 사본은 저장하지 않고, 나간 링크는 그대로 넘긴다 ── */

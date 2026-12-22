@@ -3650,25 +3650,196 @@ function finalEnhanceIntro(){
   window.s64theme=function(){try{document.getElementById('myCleanReport').classList.toggle('s64light');}catch(e){}};
   /* 앱 안 브라우저(카카오톡·네이버·인스타그램 등)는 인쇄를 막아 두어 «PDF 저장» 을 눌러도 아무 일이
      없다(KMChC kmpdf.js 머리말의 학생·학부모 신고, prism-8). 거기서는 누르면 까닭을 말하고
-     «다른 브라우저로 열기» 와 «결과 링크 복사» 를 내민다. 파일로 바로 만드는 길(KMChC kmpdf.js ·
-     바깥 라이브러리 둘을 받는다)은 선생님이 정할 칸이다. */
+     «PDF 파일로 저장»(아래 s64pdf) · «다른 브라우저로 열기» · «결과 링크 복사» 를 내민다. */
   function s64inApp(){var u=navigator.userAgent||'';return /KAKAOTALK|NAVER\(inapp|DaumApps|Instagram|FBAN|FBAV|Line\/|everytimeApp|BAND\/|; wv\)/i.test(u);}
-  function s64inAppBox(){
+  function s64inAppBox(mode,file){
     var old=document.getElementById('s64inapp');if(old)old.remove();
     var u=navigator.userAgent||'',url=window.s64linkUrl(),kakao=/KAKAOTALK/i.test(u),android=/Android/i.test(u);
     var d=document.createElement('div');d.id='s64inapp';d.setAttribute('role','dialog');d.setAttribute('aria-label','PDF 저장 안내');
     d.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:100020;padding:16px;border-radius:16px;background:#101826;color:#f4f8ff;border:1px solid rgba(119,255,214,.5);box-shadow:0 18px 50px rgba(0,0,0,.5);font-size:14px;line-height:1.6';
     var t=document.createElement('p');t.style.margin='0 0 10px';
-    t.textContent=(kakao?'카카오톡':'이 앱')+' 안의 브라우저는 인쇄·PDF 저장을 막아 두었습니다. 크롬이나 사파리 같은 다른 브라우저로 열면 «PDF 저장» 이 됩니다.'+((!kakao&&!android)?' 오른쪽 위 ⋯ 메뉴에서 «Safari로 열기» 또는 «다른 브라우저로 열기» 를 눌러 주세요.':'');
+    var how=(!kakao&&!android)?' 오른쪽 위 ⋯ 메뉴에서 «Safari로 열기» 또는 «다른 브라우저로 열기» 를 눌러 주세요.':'';
+    t.textContent=file?('PDF 파일을 만들었습니다. '+(kakao?'카카오톡':'이 앱')+' 안에서는 파일 저장이 막힐 수 있습니다. «파일 열기» 를 눌러도 열리지 않으면 다른 브라우저로 열어 «PDF 파일로 저장» 을 다시 눌러 주세요.'+how)
+      :((kakao?'카카오톡':'이 앱')+' 안의 브라우저는 인쇄를 막아 두었습니다. «PDF 파일로 저장» 을 누르면 리포트를 파일로 만듭니다. 종이로 뽑으려면 크롬이나 사파리 같은 다른 브라우저로 열어 주세요.'+how);
     d.appendChild(t);
     function btn(txt,cls,fn){var b=document.createElement('button');b.type='button';b.className=cls;b.textContent=txt;b.style.margin='4px 6px 0 0';b.onclick=fn;d.appendChild(b);return b;}
-    if(kakao)btn('다른 브라우저로 열기','btn',function(){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(url);});
-    else if(android)btn('크롬으로 열기','btn',function(){location.href='intent://'+url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end';});
+    if(file){var o=document.createElement('a');o.id='s64pdfOpen';o.className='btn';o.href=file.url;o.target='_blank';o.rel='noopener';o.download=file.name;o.textContent='파일 열기';o.style.cssText='display:inline-block;margin:4px 6px 0 0;text-decoration:none';d.appendChild(o);}
+    else btn('PDF 파일로 저장','btn',function(){d.remove();window.s64pdf(mode);});
+    if(kakao)btn('다른 브라우저로 열기','btn secondary',function(){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(url);});
+    else if(android)btn('크롬으로 열기','btn secondary',function(){location.href='intent://'+url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end';});
     var cp=btn('결과 링크 복사','btn secondary',function(){window.s64copyLink(cp);});
     btn('닫기','btn secondary',function(){d.remove();});
     document.body.appendChild(d);
   }
-  window.s64print=function(mode){if(s64inApp()){s64inAppBox();return;}try{var r=document.getElementById('myCleanReport');if(mode==='1p')r.classList.add('s64print1p');else r.classList.remove('s64print1p');setTimeout(function(){window.print();setTimeout(function(){r.classList.remove('s64print1p');},300);},60);}catch(e){window.print();}};
+  /* ── 리포트를 PDF 파일로 (2026-12-22) ─────────────────────────────────────
+     KMChC kmpdf.js · DT rptpdf.js 와 같은 길이다: html2canvas 로 문서 사본을 찍어 jsPDF 에 쪽마다
+     담고, 휴대폰이면 공유 창 · 아니면 내려받기 · 앱 안이면 «파일 열기» 상자로 건넨다. 다른 점 셋.
+       · 라이브러리 둘은 바깥(cdnjs)이 아니라 이 저장소의 vendor/ 에서, 단추를 누를 때만 받는다.
+         첫 화면은 이 파일들을 모른다.
+       · 사본에 인쇄 규칙(@media print)을 그대로 켠다. 그래서 종이로 뽑은 것과 같은 모양이다.
+       · 리포트가 길어서(스무 쪽쯤) 몇 쪽씩 나눠 찍는다. iOS 캔버스 한도(약 16.7M 화소)를 넘지 않게.
+     쪽은 구역 · 카드의 위쪽 끝에서 끊고, 그럴 자리가 없으면 글줄과 그림을 피해 끊는다. */
+  var PDFW=820,PDFSCALE=1.8,PDFAREA=11e6,pdfBusy=false,pdfLibs=null;
+  function pdfLoad(src){return new Promise(function(ok,no){var e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=function(){e.remove();no(new Error('못 받음: '+src));};document.head.appendChild(e);});}
+  function pdfReady(){
+    if(window.html2canvas&&window.jspdf)return Promise.resolve();
+    if(!pdfLibs){pdfLibs=pdfLoad('vendor/html2canvas.min.js').then(function(){return pdfLoad('vendor/jspdf.umd.min.js');});pdfLibs.catch(function(){pdfLibs=null;});}
+    return pdfLibs;
+  }
+  function pdfSay(msg){
+    var o=document.getElementById('s64pdfSay');if(!msg){if(o)o.remove();return;}
+    if(!o){o=document.createElement('div');o.id='s64pdfSay';o.setAttribute('role','status');o.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100021;padding:12px 18px;border-radius:14px;background:#101826;color:#f4f8ff;border:1px solid rgba(119,255,214,.5);font-size:14px;line-height:1.5;text-align:center;width:max-content;max-width:calc(100% - 32px)';document.body.appendChild(o);}
+    o.textContent=msg;
+  }
+  /* 사본 손질: 인쇄 규칙 켜기 · 움직임 끄기 · 그림(svg)에 색을 박기 · 옅은 글씨를 진하게 */
+  function pdfDress(doc,el,root,mode){
+    Array.prototype.forEach.call(doc.querySelectorAll('style'),function(st){var c=st.textContent;if(/@media\s+print/.test(c))st.textContent=c.replace(/@media\s+print/g,'@media all');});
+    var st=doc.createElement('style');
+    st.textContent='html,body{background:#fff!important;width:'+PDFW+'px!important;min-width:0!important;margin:0!important;overflow:visible!important}'
+      +'*,*:before,*:after{animation:none!important;transition:none!important;text-rendering:geometricPrecision!important}'
+      /* 자간이 0 이면 낱말째 찍는데, 캔버스가 고른 글꼴 폭이 화면과 다르면 띄어쓰기가 묻힌다. 티 안 나는
+         자간을 주면 글자마다 제자리에 찍는다 */
+      +'#myCleanReport{padding:2px!important;letter-spacing:.01px}#myCleanReport .sectionHead{justify-content:flex-start!important}#myCleanReport svg{filter:none!important}'
+      +'#myCleanReport svg text{fill:#1f2a3a!important;stroke:none!important}#myCleanReport svg tspan{fill:#8a5a00!important;stroke:none!important}';
+    doc.head.appendChild(st);
+    el.classList.remove('s64light');el.classList.toggle('s64print1p',mode==='1p');
+    /* html2canvas 는 그림에 «보던 화면» 의 계산된 모양(폭 · 어두운 바탕용 색)을 박아 온다 - 걷고 인쇄 모양으로 다시 박는다 */
+    var w=doc.defaultView,was=root.querySelectorAll('svg,svg *'),now=el.querySelectorAll('svg,svg *'),i;
+    if(was.length===now.length)for(i=0;i<now.length;i++){var o=was[i].getAttribute('style');if(o)now[i].setAttribute('style',o);else now[i].removeAttribute('style');}
+    var keys=['fill','stroke','stroke-width','stroke-dasharray','stroke-linecap','stroke-linejoin','fill-opacity','stroke-opacity','opacity','color','font-family','font-size','font-weight','letter-spacing','text-anchor','dominant-baseline','stop-color','stop-opacity'];
+    var put=Array.prototype.map.call(now,function(n){var cs=w.getComputedStyle(n);return keys.map(function(k){return cs.getPropertyValue(k);});});
+    for(i=0;i<now.length;i++)keys.forEach(function(k,j){if(put[i][j])now[i].style.setProperty(k,put[i][j],'important');});
+    /* 목록의 점 · 번호는 자간이 있으면 겹쳐 찍힌다 - 글자로 바꿔 넣는다 */
+    Array.prototype.forEach.call(el.querySelectorAll('ol,ul'),function(l){var no=0;Array.prototype.forEach.call(l.children,function(li){
+      if(li.tagName!=='LI')return;no++;var cs=w.getComputedStyle(li);if(cs.display!=='list-item'||cs.listStyleType==='none')return;
+      var m=doc.createElement('span');m.textContent=l.tagName==='OL'?no+'.':'•';m.style.cssText='position:absolute;right:100%;top:0;margin-right:7px;white-space:nowrap';
+      li.style.setProperty('list-style','none','important');li.style.setProperty('position','relative');li.insertBefore(m,li.firstChild);});});
+    /* 줄이 넘어간 꼬리표는 바탕이 두 줄을 한 네모로 덮어 글을 가린다 - 한 덩이로 묶는다 */
+    Array.prototype.filter.call(el.querySelectorAll('span,b,em,strong,mark'),function(n){if(n.ownerSVGElement||n.getClientRects().length<2)return false;var cs=w.getComputedStyle(n);return cs.display==='inline'&&(!/^(transparent|rgba\(\d+, \d+, \d+, 0\))$/.test(cs.backgroundColor)||cs.backgroundImage!=='none');}).forEach(function(n){n.style.setProperty('display','inline-block','important');n.style.setProperty('max-width','100%','important');});
+    pdfInk(el,w);
+  }
+  /* 어두운 화면에 맞춘 옅은 글씨는 흰 종이에서 안 보인다(브라우저 인쇄는 알아서 진하게 한다). 바탕과 견줘
+     4.5:1 이 안 되는 글자색을 될 때까지 어둡게 한다. */
+  function pdfInk(el,w){
+    var rgb=function(c){var m=String(c).match(/rgba?\(([^)]+)\)/);if(!m)return null;var v=m[1].split(/[\s,\/]+/).map(Number);return [v[0],v[1],v[2],v.length>3?v[3]:1];};
+    var lum=function(c){var f=function(x){x/=255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4);};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2]);};
+    var over=function(t,u){var a=t[3];return [t[0]*a+u[0]*(1-a),t[1]*a+u[1]*(1-a),t[2]*a+u[2]*(1-a),1];};
+    var bgs=new Map(),bg=function(n){
+      if(!n||n===el)return [255,255,255,1];if(bgs.has(n))return bgs.get(n);
+      var cs=w.getComputedStyle(n),u=bg(n.parentElement),c=rgb(cs.backgroundColor);if(c&&c[3])u=over(c,u);
+      var g=cs.backgroundImage,all=/gradient/.test(g)&&g.match(/rgba?\([^)]+\)/g);
+      if(all){var t=[0,0,0,0];all.map(rgb).forEach(function(x){for(var i=0;i<4;i++)t[i]+=x[i]/all.length;});u=over(t,u);}
+      bgs.set(n,u);return u;
+    };
+    var fix=[];
+    Array.prototype.forEach.call(el.querySelectorAll('*'),function(n){
+      if(n.ownerSVGElement||n.tagName==='svg')return;
+      for(var k=n.firstChild,own=false;k;k=k.nextSibling)if(k.nodeType===3&&/\S/.test(k.data)){own=true;break;}
+      if(!own)return;
+      var b=bg(n),c=rgb(w.getComputedStyle(n).color);if(!c)return;c=over(c,b);
+      var lb=lum(b),cr=function(){var l=lum(c);return (Math.max(l,lb)+.05)/(Math.min(l,lb)+.05);},k2=0;
+      if(lb<.18||cr()>=4.5)return;
+      while(cr()<4.5&&k2++<40)c=[c[0]*.92,c[1]*.92,c[2]*.92,1];
+      fix.push([n,'rgb('+c.slice(0,3).map(Math.round).join(',')+')']);
+    });
+    fix.forEach(function(f){f[0].style.setProperty('color',f[1],'important');f[0].style.setProperty('-webkit-text-fill-color',f[1],'important');});
+  }
+  /* 어디서 끊을 수 있나: 구역 · 카드의 위쪽 끝, 그리고 가르면 안 되는 것(글줄 · 그림 · 제목과 그 아래 첫 줄) */
+  function pdfMap(doc,el,pageH){
+    var w=doc.defaultView,t0=el.getBoundingClientRect().top,secs=[],cards=[],small=[],solid=[];
+    var box=function(r){return [r.top-t0,r.bottom-t0];};
+    Array.prototype.forEach.call(el.children,function(n){var r=n.getBoundingClientRect();if(r.height>20)secs.push(r.top-t0-5);});
+    Array.prototype.forEach.call(el.querySelectorAll('*'),function(n){
+      if(n.ownerSVGElement)return;
+      var r=n.getBoundingClientRect();if(!(r.height>0&&r.width>0))return;
+      if(n.tagName==='svg'||n.tagName==='IMG'){if(r.height<pageH*.7)solid.push(box(r));return;}
+      if(n.matches('h1,h2,h3,h4,h5,h6,.s64poleAxisHead,.s64specAxHead,.s64qaHead,.s64qaIntro,.s64qaQ')){
+        var nx=n.nextElementSibling,b=nx?nx.getBoundingClientRect().top+44:r.bottom+46;solid.push([r.top-t0,Math.min(Math.max(b,r.bottom+20),r.bottom+140)-t0]);return;
+      }
+      if(r.height>=44&&parseFloat(w.getComputedStyle(n).borderTopWidth)>=1){cards.push(r.top-t0-3);if(r.height<pageH*.45)small.push(box(r));}
+    });
+    var tw=doc.createTreeWalker(el,4,null),rg=doc.createRange(),x;
+    while((x=tw.nextNode())){if(!/\S/.test(x.data)||(x.parentElement&&x.parentElement.ownerSVGElement))continue;rg.selectNodeContents(x);Array.prototype.forEach.call(rg.getClientRects(),function(r){if(r.height>0&&r.width>0)solid.push(box(r));});}
+    return {total:Math.ceil(el.getBoundingClientRect().height),secs:secs,cards:cards.filter(function(c){return pdfHit(c,small)<0;}),solid:solid};
+  }
+  function pdfHit(y,list){for(var i=0;i<list.length;i++)if(list[i][0]<y-1&&list[i][1]>y+1)return list[i][0];return -1;}
+  function pdfCuts(m,pageH){
+    var out=[],y=0;
+    var last=function(tops,lo,hi){var b=-1;tops.forEach(function(t){if(t>lo&&t<=hi&&t>b&&pdfHit(t,m.solid)<0)b=t;});return b;};
+    while(y<m.total-1&&out.length<90){
+      var lim=y+pageH;if(lim>=m.total){out.push([y,m.total]);break;}
+      var end=last(m.secs,y+pageH*.5,lim);
+      if(end<0)end=last(m.cards,y+pageH*.5,lim);
+      if(end<0){
+        end=lim;for(var i=0,h;i<200&&(h=pdfHit(end,m.solid))>=0;i++)end=h;
+        /* 큰 그림을 피해 많이 올라왔으면, 머리만 남지 않게 바로 앞 구역 · 카드의 위쪽 끝까지 올린다 */
+        if(lim-end>120){var e2=last(m.secs,Math.max(y+pageH*.12,end-320),end);if(e2<0)e2=last(m.cards,Math.max(y+pageH*.12,end-320),end);if(e2>=0)end=e2;}
+        if(end<y+pageH*.12)end=lim;
+      }
+      end=Math.floor(end);out.push([y,end]);y=end;
+    }
+    return out;
+  }
+  function pdfName(mode){var n=String(CURNAME||'').replace(/\s*학생\s*$/,'').replace(/[\\/:*?"<>|\s]+/g,'_').replace(/^_+|_+$/g,'').slice(0,40);return 'PRISM_'+(mode==='1p'?'요약':'리포트')+(n?'_'+n:'')+'.pdf';}
+  async function pdfDeliver(blob,name){
+    var u=navigator.userAgent||'',url=URL.createObjectURL(blob),file=null;
+    setTimeout(function(){try{URL.revokeObjectURL(url);}catch(e){}},600000);
+    try{file=new File([blob],name,{type:'application/pdf'});}catch(e){}
+    var mobile=/Android|iPhone|iPad|iPod/i.test(u)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform||''));
+    if(file&&mobile&&navigator.canShare&&navigator.share){
+      try{if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name.replace(/\.pdf$/,'')});if(s64inApp())s64inAppBox('',{url:url,name:name});return;}}
+      catch(e){if(e&&e.name==='AbortError')return;}
+    }
+    var a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();},1000);
+    if(s64inApp())s64inAppBox('',{url:url,name:name});
+  }
+  window.s64pdf=async function(mode,btn){
+    var root=document.getElementById('myCleanReport');if(!root||pdfBusy)return;
+    pdfBusy=true;var old=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='PDF 만드는 중…';}
+    window.__s64pdfLast=null;
+    try{
+      pdfSay('PDF 를 만들고 있습니다…');
+      await pdfReady();
+      try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;}catch(e){}
+      var PW=210,PH=297,MX=10,MY=11,FOOT=7,imgW=PW-2*MX,pageH=Math.floor((PH-2*MY-FOOT)*PDFW/imgW);
+      var per=Math.max(1,Math.floor(PDFAREA/(PDFW*PDFSCALE*pageH*PDFSCALE))),cuts=null,torn=0;
+      var pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+      var keep=function(el){return el.contains(root)||root.contains(el)||/^(HEAD|STYLE)$/.test(el.tagName);};
+      for(var at=0;!cuts||at<cuts.length;at+=per){
+        var opt={scale:PDFSCALE,backgroundColor:'#ffffff',logging:false,windowWidth:PDFW,scrollX:0,scrollY:0,x:0,width:PDFW,ignoreElements:function(el){return !keep(el);}};
+        opt.onclone=(function(opt,at){return async function(doc,el){
+          pdfDress(doc,el,root,mode);
+          await new Promise(function(k){setTimeout(k,40);});
+          if(!cuts){var m=pdfMap(doc,el,pageH);cuts=pdfCuts(m,pageH);cuts.slice(0,-1).forEach(function(c){if(pdfHit(c[1],m.solid)>=0)torn++;});}
+          var g=cuts.slice(at,at+per),y0=g[0][0],y1=g[g.length-1][1],t0=el.getBoundingClientRect().top;
+          /* 이번에 안 찍는 구역은 감춰 빨리 지나간다(자리는 그대로) */
+          Array.prototype.forEach.call(el.children,function(n){var r=n.getBoundingClientRect();if(r.bottom-t0<y0||r.top-t0>y1)n.style.setProperty('visibility','hidden','important');});
+          opt.y=y0;opt.height=y1-y0;
+        };})(opt,at);
+        var cv=await window.html2canvas(root,opt);
+        for(var i=at;i<Math.min(at+per,cuts.length);i++){
+          var h=cuts[i][1]-cuts[i][0],c=document.createElement('canvas');c.width=cv.width;c.height=Math.round(h*PDFSCALE);
+          var g2=c.getContext('2d');g2.fillStyle='#fff';g2.fillRect(0,0,c.width,c.height);
+          g2.drawImage(cv,0,Math.round((cuts[i][0]-cuts[at][0])*PDFSCALE),c.width,c.height,0,0,c.width,c.height);
+          if(i)pdf.addPage();
+          pdf.addImage(c.toDataURL('image/jpeg',.9),'JPEG',MX,MY,imgW,h*imgW/PDFW);
+          pdf.setFontSize(9);pdf.setTextColor(120);pdf.text((i+1)+' / '+cuts.length,PW/2,PH-MY+2,{align:'center'});
+          c.width=c.height=0;
+        }
+        cv.width=cv.height=0;
+        pdfSay('PDF 를 만들고 있습니다… '+Math.min(at+per,cuts.length)+' / '+cuts.length+'쪽');
+      }
+      var blob=pdf.output('blob'),name=pdfName(mode);
+      window.__s64pdfLast={pages:cuts.length,bytes:blob.size,name:name,torn:torn,cuts:cuts};
+      pdfSay('');
+      await pdfDeliver(blob,name);
+    }catch(e){
+      window.__s64pdfLast={error:String(e&&e.message||e)};
+      pdfSay('PDF 파일을 만들지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. 결과 링크를 복사해 다른 브라우저에서 열어도 됩니다.');
+      setTimeout(function(){pdfSay('');},6000);
+    }finally{pdfBusy=false;if(btn){btn.disabled=false;btn.textContent=old;}}
+  };
+  window.s64print=function(mode){if(s64inApp()){s64inAppBox(mode);return;}try{var r=document.getElementById('myCleanReport');if(mode==='1p')r.classList.add('s64print1p');else r.classList.remove('s64print1p');setTimeout(function(){window.print();setTimeout(function(){r.classList.remove('s64print1p');},300);},60);}catch(e){window.print();}};
   /* 링크에는 응답 신뢰도(t)도 싣는다(prism-8). 받는 기기에는 답이 없어서, 예전에는 그 기기에 남은
      (남의) 답으로 다시 재거나 재지 못해 판정이 기기마다 달랐다. */
   function s64link(){var tr=window.__S64TRUST__||{};var obj={v:1,n:CURNAME,c:CURCODE,b:CURBASE,m:CURMODE,r:AX.map(function(a){return [RESULTS[a].left,RESULTS[a].right];}),t:{g:String(tr.title||''),s:(tr.qc&&tr.qc.reliability!=null)?tr.qc.reliability:null}};var b64=btoa(unescape(encodeURIComponent(JSON.stringify(obj))));return location.origin+location.pathname+'#s64='+encodeURIComponent(b64);}
@@ -3796,7 +3967,7 @@ function finalEnhanceIntro(){
     RESULTS=results;CURREF=REF;CURNAME=raw;CURCODE=code||'';CURBASE=base||'';CURMODE=mode||'';window.__S64TRUST__=trust;
     var st=hexStats(results);
     var html='<div id="myCleanReport">'
-      +'<div class="s64bar"><button type="button" class="s64barBtn" onclick="window.s64theme()">라이트/다크</button><button type="button" class="s64barBtn" onclick="window.s64print(\'full\')">전체 인쇄</button><button type="button" class="s64barBtn" onclick="window.s64print(\'1p\')">1장 요약 인쇄</button><button type="button" class="s64barBtn" onclick="window.s64copyLink(this)">결과 링크 복사</button></div>'
+      +'<div class="s64bar"><button type="button" class="s64barBtn" onclick="window.s64theme()">라이트/다크</button><button type="button" class="s64barBtn" onclick="window.s64pdf(\'full\',this)">PDF 파일로 저장</button><button type="button" class="s64barBtn" onclick="window.s64print(\'full\')">전체 인쇄</button><button type="button" class="s64barBtn" onclick="window.s64print(\'1p\')">1장 요약 인쇄</button><button type="button" class="s64barBtn" onclick="window.s64copyLink(this)">결과 링크 복사</button></div>'
       +headerHtml(results,trust)
       +'<section class="deepSection s64summary"><div class="sectionHead eliteNumHead"><span class="eliteSecNum">요약</span><div><h2>학부모 1분 요약</h2><p>바쁘시면 이것만: 가능성·결론·권장 트랙·지금 할 일.</p></div></div><div id="s64SummaryInner">'+buildSummaryInner(results)+'</div>'+buildFitCheck()+'</section>'
       +sec('01','이 아이는 어떤 학습자인가','열두 극에서 가장 또렷하게 드러나는 성향을 모아, 이 아이의 학습 정체성과 강점·그림자를 한눈에 정리합니다.',buildIdentity(results))
@@ -3810,7 +3981,7 @@ function finalEnhanceIntro(){
       +sec('09','경시(올림피아드) 활용 전략','경시는 "목표"가 아니라 트랙별로 도움이 되는 역량 빌더입니다. 이 아이의 경시 적성·과목 적합·트랙별 전이 효과·권장 비중을 봅니다.',buildOlympiad(results))
       +sec('10','목표 맞춤 실행 플랜','선택한 진로 기준으로 학년별 로드맵(초6~중3)과 다음 90일 집중 플랜·측정 마일스톤·교재 위계까지 구체화했습니다. 위 진로 토글로 플랜이 바뀝니다.','<div id="s64PlanInner">'+buildPlan(results)+'</div>')
       +'<section class="deepSection s64extra">'+buildAction(results)+buildConsult(results)+buildParentQA(results)+buildNextSteps()+buildFooter()
-        +'<div class="s64btns"><button type="button" class="btn" onclick="window.s64print(\'full\')">리포트 인쇄 / PDF 저장</button><button type="button" class="btn ghost" onclick="window.s64copyLink(this)">결과 링크 복사</button></div></section>'
+        +'<div class="s64btns"><button type="button" class="btn" onclick="window.s64pdf(\'full\',this)">PDF 파일로 저장</button><button type="button" class="btn ghost" onclick="window.s64print(\'full\')">종이로 인쇄</button><button type="button" class="btn ghost" onclick="window.s64copyLink(this)">결과 링크 복사</button></div></section>'
       +'</div>';
     report.innerHTML=html;
 
