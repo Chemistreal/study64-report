@@ -259,10 +259,12 @@ scene('관리자 수기 입력 저장 안내', async (browser) => {
 scene('관리자 단추와 저장 기록', async (browser) => {
   const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 800 } });
   const p = await ctx.newPage();
-  await gate(p, 'ok', []);
+  const sent = [];
+  await gate(p, 'ok', sent);
   p.on('pageerror', () => {});
   await p.addInitScript(() => {
-    const ans = {}; for (let q = 1; q <= 96; q++) ans[q] = 3;
+    const ans = {}; for (let q = 1; q <= 96; q++) ans[q] = (q * 7) % 5 + 1;
+    if (!localStorage.getItem('studyPatternAnswers')) localStorage.setItem('studyPatternAnswers', '{"1":2,"2":4}');
     if (!localStorage.getItem('prism_records_v1')) localStorage.setItem('prism_records_v1', JSON.stringify([
       { id: 't1', name: '가상학생일', ts: Date.now(), answers: ans, poles: {}, qc: { level: 'high', reliability: 90 } },
       { id: 't2', name: '가상학생이', ts: Date.now(), answers: ans, poles: {}, qc: { level: 'low', reliability: 20 } }]));
@@ -279,6 +281,36 @@ scene('관리자 단추와 저장 기록', async (browser) => {
   await p.waitForTimeout(300);
   const w = await p.evaluate(() => (document.querySelector('#prismRecordsBody .prDeviceWarn') || {}).textContent || '');
   chk('저장 기록 머리에 «이 기기에 2명» 과 «내보내고 지우기» 가 있다', /2명/.test(w) && /내보내고 지우기/.test(w), `(«${w.slice(0, 60)}»)`);
+
+  /* «리포트» 단추: 2026-12-22 까지 눌러도 리포트가 열리지 않았다(이름·빈 문항 확인에 걸렸다) */
+  await p.click('#prismRecordsBody .prRowBtn.go');
+  await p.waitForTimeout(3000);
+  const rep = await p.evaluate(() => { const r = document.getElementById('myCleanReport'), b = document.getElementById('prismDemoBanner');
+    return { h: r ? r.offsetHeight : 0, head: r ? r.textContent.slice(0, 400) : '', bar: b ? b.textContent : '', left: localStorage.getItem('studyPatternAnswers') }; });
+  chk('저장 기록의 «리포트» 를 누르면 그 학생 리포트가 열린다', rep.h > 1500 && /학생일/.test(rep.head) && /저장 기록에서 연/.test(rep.bar), `(높이 ${rep.h})`);
+  chk('그 리포트는 시트로 다시 안 가고, 이 기기에서 풀던 답도 그대로다', sent.length === 0 && rep.left === '{"1":2,"2":4}', `(${sent.length}건 · ${rep.left})`);
+  await ctx.close();
+});
+
+/* ── 대문 단추 · 리포트 제목 줄 ───────────────────────────────────── */
+scene('대문 «논문 기반 프레임 보기» 와 리포트 제목 줄', async (browser) => {
+  const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1100, height: 900 } });
+  const p = await ctx.newPage();
+  await gate(p, 'ok', []);
+  p.on('pageerror', () => {});
+  await p.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(500);
+  await p.click('text=논문 기반 프레임 보기');
+  await p.waitForTimeout(300);
+  const h = await p.evaluate(() => (document.getElementById('framePreviewFinal') || {}).offsetHeight || 0);
+  chk('«논문 기반 프레임 보기» 를 누르면 설명 칸이 보인다', h > 80, `(높이 ${h})`);
+  await p.goto('about:blank');
+  await p.goto(BASE + 'index.html' + s64({ v: 1, n: '테스트갑', r: R12 }), { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(1500);
+  const gap = await p.evaluate(() => [...document.querySelectorAll('#myCleanReport .eliteNumHead')].filter(e => e.offsetParent)
+    .map(e => Math.round(e.children[1].getBoundingClientRect().left - e.children[0].getBoundingClientRect().right)));
+  chk('넓은 화면에서도 번호와 제목이 붙어 있다', gap.length > 3 && gap.every(g => g <= 20), `(사이 ${gap.join('·')}px)`);
+  chk('리포트에는 대문의 프레임 설명 칸이 끼지 않는다', !(await p.evaluate(() => (document.getElementById('framePreviewFinal') || {}).offsetHeight)));
   await ctx.close();
 });
 

@@ -225,7 +225,7 @@ h1{font-size:clamp(43px,7vw,82px);line-height:.96;letter-spacing:-.075em;margin:
 <style id="cleanViewCss">
 /* === 최종 정리: 결과지를 '개인별 해설(내 버전)' 중심으로 === */
 /* body 직속 옛 패치 섹션 즉시 숨김 (깜빡임 방지) */
-#framePreviewFinal,#finalNextTierStrategy,#finalConsultingFieldPatch{display:none!important}
+#finalNextTierStrategy,#finalConsultingFieldPatch{display:none!important}
 /* #report 내부 중복/일반론 섹션 숨김 (헤더·내 해설·조합·인쇄만 남김) */
 #report #summaryFirstGrid{display:none!important}
 </style>
@@ -283,7 +283,7 @@ h1{font-size:clamp(43px,7vw,82px);line-height:.96;letter-spacing:-.075em;margin:
 @media(max-width:980px){.eliteDuo{grid-template-columns:1fr}}
 @media print{.eliteIdentity,.eliteDuoCard{background:#fff!important;border:1px solid #ddd!important;box-shadow:none!important;break-inside:avoid}.eliteIdentity .idLine{color:#111!important}.eliteIdentity .idLine em,.eliteDuoCard b{color:#0a7!important}.eliteDuoCard p,.eliteIdentity p{color:#333!important}}
 #versionBadge,.versionBadge{display:none!important}
-.eliteNumHead{display:flex;gap:14px;align-items:flex-start}
+.eliteNumHead{display:flex;gap:14px;align-items:flex-start;justify-content:flex-start}
 .eliteSecNum{flex:none;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:1000;font-size:15px;color:#031018;background:linear-gradient(135deg,var(--mint),var(--cyan));box-shadow:0 8px 22px rgba(99,247,255,.25);margin-top:3px;letter-spacing:-.02em}
 .eliteTrackTitle{display:flex;gap:13px;align-items:center}
 .eliteFitMeta{display:flex;align-items:center;gap:11px}
@@ -777,7 +777,7 @@ h1{font-size:clamp(43px,7vw,82px);line-height:.96;letter-spacing:-.075em;margin:
     <div class="actions"><button class="btn secondary" id="demoBtn" hidden onclick="demoFill()">데모 결과 보기 (가짜 답)</button><button class="btn secondary" onclick="scrollToFrames()">논문 기반 프레임 보기</button></div>
   </div>
   <aside class="glass heroSide">
-    <div class="metricDeck"><div class="metric"><strong>96Q</strong><span>6영역 12극 정밀 진단</span></div><div class="metric"><strong>12극</strong><span>독립 측정 학습 성향</span></div><div class="metric"><strong>10</strong><span>교육심리학 기반 해석 프레임</span></div><div class="metric"><strong>PDF</strong><span>브라우저 인쇄로 리포트 저장 가능</span></div></div>
+    <div class="metricDeck"><div class="metric"><strong>96Q</strong><span>6영역 12극 정밀 진단</span></div><div class="metric"><strong>12극</strong><span>독립 측정 학습 성향</span></div><div class="metric"><strong>10</strong><span>교육심리학 기반 해석 프레임</span></div><div class="metric"><strong>PDF</strong><span>단추 한 번으로 리포트 파일 저장</span></div></div>
     <div class="frameMini"><b>핵심 12극</b><span>이해·실행·구조·막힘·오류·동기 6개 영역을 각각 두 극으로 나눠, 12개 학습 성향을 독립 점수로 분석합니다.</span></div>
     <div class="frameMini"><b>논문 기반 프레임</b><span>자기결정성이론, 자기조절학습, 메타인지, 인지부하, 피드백, 목표지향성 등을 리포트에 반영합니다.</span></div>
   </aside>
@@ -957,16 +957,21 @@ window.__demoRealistic=function(qs){
          · window.__PRISM_DEMO__ 가 켜진 채 그린 리포트는 보내지 않는다(adminSubmitPatchScript) */
 function demoFill(){
   if(!window.confirm('데모 결과는 무작위로 만든 가짜 답으로 그립니다.\n\n· 지금까지 풀던 답은 그대로 남습니다\n· 선생님께 보내지 않습니다\n\n데모 결과를 볼까요?'))return false;
+  var fake={};try{fake=window.__demoRealistic(questions);}catch(e){fake={};}
+  return prismShowOnly(fake,'데모 학생','<b>데모 결과입니다.</b> 무작위로 만든 가짜 답으로 그렸고, 저장하거나 선생님께 보내지 않았습니다. 풀던 답은 그대로 있습니다. ');
+}
+/* 보기만 하는 리포트: 데모, 그리고 관리자 «저장 기록 → 리포트»(2026-12-22) 가 함께 쓴다.
+   보내지 않고, 이 기기에서 풀던 답·이름도 건드리지 않는다. */
+function prismShowOnly(fake,showName,note){
   var KEY='studyPatternAnswers',keep=null,keepMem={},hadWin=Object.prototype.hasOwnProperty.call(window,'answers'),keepWin=window.answers;
   try{keep=localStorage.getItem(KEY);}catch(e){}
   try{keepMem=JSON.parse(JSON.stringify(answers||{}));}catch(e){keepMem={};}
   var nameEl=document.getElementById('studentName');
-  var fake={};try{fake=window.__demoRealistic(questions);}catch(e){fake={};}
   window.__PRISM_DEMO__=true;
   try{
     answers=fake;window.answers=fake;
     try{localStorage.setItem(KEY,JSON.stringify(fake));}catch(e){}
-    if(nameEl)nameEl.value='데모 학생';
+    if(nameEl)nameEl.value=showName;
     var p=buildResultPayload();
     window.renderReport(p.results,p.code,p.baseCode,p.modeCode,p.base,p.mode);
   }catch(e){console.error('[demo]',e);}
@@ -979,12 +984,13 @@ function demoFill(){
   ['hero','progressBox','testArea','addonProgressPanel'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display='none';});
   var rep=document.getElementById('report');if(rep)rep.style.display='block';
   var host=document.getElementById('myCleanReport')||rep;
-  if(host&&!document.getElementById('prismDemoBanner')){
+  var oldBar=document.getElementById('prismDemoBanner');if(oldBar)oldBar.remove();
+  if(host){
     var b=document.createElement('div');b.id='prismDemoBanner';b.setAttribute('role','status');
     b.style.cssText='margin:0 0 14px;padding:13px 16px;border-radius:14px;border:1px solid rgba(255,206,90,.6);background:rgba(255,206,90,.14);color:inherit;font-size:14px;line-height:1.6';
-    b.innerHTML='<b>데모 결과입니다.</b> 무작위로 만든 가짜 답으로 그렸고, 저장하거나 선생님께 보내지 않았습니다. 풀던 답은 그대로 있습니다. ';
+    b.innerHTML=note;
     var back=document.createElement('button');back.type='button';back.className='btn secondary';back.textContent='검사 화면으로 돌아가기';
-    back.style.marginLeft='6px';back.onclick=function(){location.href=location.pathname;};
+    back.style.marginLeft='6px';back.onclick=function(){if(location.hash==='#admin')location.reload();else location.href=location.pathname;};
     b.appendChild(back);host.insertBefore(b,host.firstChild);
   }
   try{window.scrollTo({top:0,behavior:'auto'});}catch(e){}
@@ -1877,7 +1883,7 @@ function finalEnhanceIntro(){
     ensureConsultingStyle(); let panel=$('framePreviewFinal');
     if(!panel){
       const hero=$('hero');
-      const html=`<section id="framePreviewFinal" class="framePreviewFinal"><h2>논문 기반 프레임 미리보기</h2><p>결과 전에는 프레임의 용도만 먼저 보여줍니다. 결과 생성 후에는 실제 학생 응답에 맞춰 프레임 해석 섹션으로 이동합니다.</p><div class="framePreviewFinalGrid"><div><b>자기조절학습</b>계획, 실행, 점검이 공부 장면에서 어떻게 이어지는지 봅니다.</div><div><b>메타인지</b>학생이 무엇을 알고 모르는지 스스로 구분하는 힘을 봅니다.</div><div><b>피드백 활용</b>틀린 문제와 질문을 다음 수행으로 바꾸는 방식을 봅니다.</div><div><b>인지부하</b>문제 조건이 복잡해질 때 어디서 멈추는지 봅니다.</div></div></section>`;
+      const html=`<section id="framePreviewFinal" class="framePreviewFinal"><h2>논문 기반 프레임 미리보기</h2><p>지금은 어떤 눈으로 보는지만 소개합니다. 검사를 마치면 실제 응답에 맞춘 해석이 리포트에 나옵니다.</p><div class="framePreviewFinalGrid"><div><b>자기조절학습</b>계획, 실행, 점검이 공부 장면에서 어떻게 이어지는지 봅니다.</div><div><b>메타인지</b>학생이 무엇을 알고 모르는지 스스로 구분하는 힘을 봅니다.</div><div><b>피드백 활용</b>틀린 문제와 질문을 다음 수행으로 바꾸는 방식을 봅니다.</div><div><b>인지부하</b>문제 조건이 복잡해질 때 어디서 멈추는지 봅니다.</div></div></section>`;
       hero?hero.insertAdjacentHTML('afterend',html):document.querySelector('main')?.insertAdjacentHTML('afterbegin',html);
       panel=$('framePreviewFinal');
     }
@@ -4867,24 +4873,13 @@ html.prismAdmin #prismAdminFab{display:block}
   // 저장된 답안으로 리포트 재생성 (관리자 경로 재사용)
   window.prismRecordsReopen = function(id){
     var r=window.prismStoreGet(id); if(!r){ alert('기록을 찾을 수 없습니다.'); return; }
-    try{ window.answers=r.answers; }catch(e){}
-    try{ localStorage.setItem('studyPatternAnswers', JSON.stringify(r.answers)); }catch(e){}
-    try{ var sn=$('studentName'); if(sn) sn.value=r.name; }catch(e){}
+    /* 예전에는 검사를 새로 시작해 «결과 분석하기» 를 대신 눌렀다. 그 단추는 이름과 저장된 답을 다시 확인하므로
+       리포트가 열리지 않았고, 열렸다면 같은 결과가 시트로 한 번 더 갔을 것이다(2026-12-22). 이제 보기만 한다. */
     window.prismRecordsClose();
     if($('prismAdminEntry')) $('prismAdminEntry').classList.remove('open');
     document.body.style.overflow='';
-    try{
-      if(typeof startTest==='function') startTest();
-      if(typeof renderQuestions==='function') renderQuestions();
-      if(typeof updateProgress==='function') updateProgress();
-    }catch(e){}
-    try{
-      if(typeof calculateResult==='function') calculateResult();
-      else if(typeof buildResultPayload==='function' && typeof renderReport==='function'){
-        var p=buildResultPayload(); renderReport(p.results,p.code,p.baseCode,p.modeCode,p.base,p.mode);
-        var rep=$('report'); if(rep){rep.style.display='block'; rep.scrollIntoView({behavior:'smooth'});}
-      }
-    }catch(e){ console.error('[store reopen]',e); }
+    prismShowOnly(JSON.parse(JSON.stringify(r.answers)), r.name,
+      '<b>저장 기록에서 연 리포트입니다.</b> '+esc(fmtDate(r.ts))+' 에 저장한 답으로 다시 그렸고, 선생님께 다시 보내지 않았습니다. ');
   };
 
   window.prismRecordsExport = function(){
