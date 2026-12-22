@@ -86,15 +86,15 @@ n/96 — 이어서 하기 / 새로 시작» 이 뜬다. 다음 학생은 «새�
 |---|---|
 | 화면 | **PRISM 1장**(`index.html`) + 옛 주소 안내 4장 + 영어 과정 콘솔 1장 |
 | 문항 | **96개** = 6축 × 2극 × 8문항 (모두 «그렇다» 쪽으로 묻는다 · 역문항 0) |
-| 회귀 검사 | **103개** (`prism_regression.js`) + 화면 흐름 `tests/prism-flow.js` |
-| 자(tools) | 15개 · CI 스물네 걸음 |
+| 회귀 검사 | **103개** (`prism_regression.js`) + 화면 흐름 `tests/prism-flow.js` + 리포트 글자 견주기 `tests/report-same.js` |
+| 자(tools) | 15개 · CI 스물다섯 걸음 |
 | 딸린 자료 | `media/` 276파일 **158MB** · `eng2p/` 610파일 13MB(조각 71) |
 
 ### 화면
 
 | 화면 | 크기 | 하는 일 |
 |---|---|---|
-| `index.html` | 1.1MB | **PRISM 본체.** 검사·리포트·관리자 도구가 다 들어 있다 |
+| `index.html` | 660KB | **PRISM 본체.** 검사·리포트·관리자 도구가 다 들어 있다 |
 | `report.html` | 2KB | 옛 주소 안내 → KMChC 리포트로 넘긴다(?d= · ?id= 그대로) |
 | `answers.html` | 2KB | 옛 주소 안내 → KMChC 응답 기록으로 넘긴다 |
 | `관리자.html` | 2KB | 옛 주소 안내 → KMChC 관리자로 넘긴다. **저장하지 않는다** |
@@ -129,6 +129,18 @@ n/96 — 이어서 하기 / 새로 시작» 이 뜬다. 다음 학생은 «새�
 - 12극 평균이 80 이상이면 «전반적으로 높게 답했습니다 — 모양을 보세요» 를 띄우고,
   모든 극에 «내 평균 대비 ±n» 을 붙인다
 
+### 리포트를 그리는 코드는 한 벌이다
+
+`index.html` 에는 `renderReport` 를 겹겹이 감싸 덧그리던 옛 렌더러가 들어 있었고, 마지막에
+새 리포트(`injectMine`)가 통째로 덮어썼다. 2026-12-22 에 그 옛 코드(함수 · 숨은 뼈대 ·
+스타일)를 걷었다. 걷기 전과 뒤를 가짜 응답으로 견줘 리포트 HTML · 시트로 가는 몸통 ·
+저장되는 답이 글자까지 같은 것을 보고 걷었고, 그 견주기가 `tests/report-same.js` 로
+남아 있다. 리포트 글을 **일부러** 고쳤으면 `node tests/report-same.js --write`.
+
+- `renderReport` 는 칸을 여는 바탕 한 줄이고, 그 위를 새 리포트 · 답 정리 · 전송이 감싼다
+- 그린 뒤 글을 다듬는 것(조사 · 빈 값 · 문구 바꿈표)은 살아 있던 것이라 남겼다
+- `#finalNextTierStrategy`(«5단계 권역») 는 HTML 에는 들어가지만 스타일로 **늘 숨겨져 있다**
+
 ## 돌리는 법
 
 ```bash
@@ -136,6 +148,7 @@ npm install --no-save jsdom
 node prism_regression.js                 # 회귀 103개 (기본: 이 저장소의 index.html)
 npm install --prefix tests && npx --prefix tests playwright install chromium
 NODE_PATH=tests/node_modules node tests/prism-flow.js   # 화면 흐름(가짜 창구)
+NODE_PATH=tests/node_modules node tests/report-same.js  # 리포트가 글자까지 그대로인가
 python3 tools/audit_pages.py --check     # 화면 전수 검수
 ```
 
@@ -145,6 +158,7 @@ python3 tools/audit_pages.py --check     # 화면 전수 검수
 |---|---|
 | `prism_regression.js` | **12극 채점 · 저장 · 마이그레이션 · 처방표 · 적합도 구간이 되돌아가는 것** (103개) |
 | `tests/prism-flow.js` | 꾸민 결과 링크 · 데모 · 전송 실패 · 공용 기기 · 휴대폰 화면 · 옛 주소 (운영 창구에 안 닿는다) |
+| `tests/report-same.js` | `index.html` 을 정리하다가 **리포트 글이나 시트로 가는 값이 모르는 새 바뀌는 것** (가짜 응답 44벌 · 기준 `tests/report-same.json`) |
 | `tools/audit_pages.py` | 글자 대비 4.5:1 미달 · 작은 글씨 · 빠진 뼈대 |
 | `tools/ci_deps.py` | **자가 CI 에서 못 도는 것** (걸어 뒀는데 안 돌아가는 것) |
 | `tools/noindex.py` | 개인 리포트가 검색에 잡히는 것 |
@@ -187,7 +201,7 @@ python3 tools/audit_pages.py --check     # 화면 전수 검수
 - **적합도 구간의 문턱**(`FIT_STEP` 6점) · «써 볼 장치» 극 셋(`POLE_ACTION` 의 kind)
 - **PDF 를 파일로 바로 만들기**(KMChC `kmpdf.js` 를 옮기면 cdnjs 에서 라이브러리
   둘을 받게 된다) — 지금은 앱 안 브라우저에서 «다른 브라우저로 열기» 안내만 한다
-- **오래된 기록 저절로 지우기**(예: 30일) · 8블록씩 쪽 나누기 · 옛 렌더러 걷어내기
+- **오래된 기록 저절로 지우기**(예: 30일)
 
 `tools/theme.py` 는 안 들여왔다. exam·DT·KMChC 는 이 자로 팔레트를 한 벌로
 모으는데, PRISM 은 자기 옷(크림 바탕·세리프)을 따로 입고 있다 — 선생님 결정.

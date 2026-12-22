@@ -185,6 +185,13 @@ jobs:
         env:
           REQUIRE_BROWSER: '1'
         run: NODE_PATH=tests/node_modules node tests/prism-flow.js
+      # index.html 에서 옛 렌더러를 걷어낼 때(2026-12-22) 앞뒤를 견준 자다. 가짜 응답
+      # 44벌의 리포트 HTML · 시트로 가는 몸통 · 저장되는 답이 기준과 글자까지 같은가.
+      - name: PRISM 리포트가 글자 하나까지 그대로다 (가짜 응답 44벌)
+        timeout-minutes: 10
+        env:
+          REQUIRE_BROWSER: '1'
+        run: NODE_PATH=tests/node_modules node tests/report-same.js
       # 영어 과정(성인 2인 전용) 세션 시계가 타이머 «횟수» 가 아니라 지난 «시간» 을 센다.
       # 휴대폰 화면이 잠기면 타이머가 멈춰 세션이 길어지고 종이 늦게 울렸다(english-10).
       - name: 영어 과정 세션 시계가 지난 시간을 센다
